@@ -57,7 +57,7 @@ Parent corner (behind a maths gate) → progress per child, reset, delete
 | 5. Measurement (length, mass, volume) | Measure Up | ✅ Done |
 | 6. Space (angles, polygons, perimeter, area, volume) | Shape Builder (perimeter, area, volume) | ✅ Done |
 | 7. Coordinates, ratio and proportion | Treasure Map | ✅ Done |
-| 8. Data handling | Planned | Planned |
+| 8. Data handling | Chart Detective (bar charts) | ✅ Done |
 
 ## Question engine
 

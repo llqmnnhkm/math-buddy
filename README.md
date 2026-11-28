@@ -3,14 +3,14 @@
 A fun maths practice web app for two age groups, guided by **Kiko the cat**:
 
 * **Little Learners (Age 5):** counting, number recognition, adding and taking away, shapes, more and fewer, Malaysian coins
-* **Standard 5 (KSSR Year 5):** whole number operations, rounding to 1 000 000, fractions, decimals and percentages, money, decades and centuries, length, mass and volume, perimeter, area and volume of shapes, coordinates and ratio
+* **Standard 5 (KSSR Year 5):** whole number operations, rounding to 1 000 000, fractions, decimals and percentages, money, decades and centuries, length, mass and volume, perimeter, area and volume of shapes, coordinates and ratio, bar charts
 
 It is an offline first PWA with no login. Progress is saved on the device, and it can be installed to a phone or tablet home screen.
 
 ## Features
 
 * Two modes with their own look, picked per child profile
-* 14 games: Count With Me, Pop the Balloon, Add It Up, Shape Hunt, More or Less, Corner Shop, Speed Round, Round the Rocket, Pizza Fractions, Night Market, Time Travel, Measure Up, Shape Builder, Treasure Map
+* 15 games: Count With Me, Pop the Balloon, Add It Up, Shape Hunt, More or Less, Corner Shop, Speed Round, Round the Rocket, Pizza Fractions, Night Market, Time Travel, Measure Up, Shape Builder, Treasure Map, Chart Detective
 * Questions are generated on the fly, so practice never runs out
 * Adaptive levels (1 to 6) on every island: up after 4 of the last 5 correct, down after 2 wrong in a row
 * Read aloud for every question (Web Speech API), plus sound effects made with Web Audio (no audio files)
