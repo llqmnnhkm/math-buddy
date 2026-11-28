@@ -57,7 +57,8 @@ export default {
       const whole = d * rand(2, 12);
       const ans = (whole / d) * n;
       const opt = v => ({ html: String(v), value: v });
-      const wrong = [whole / d, whole - ans, ans + whole / d, whole * n].filter(v => v > 0 && v !== ans);
+      // Near numbers last: with 1/2, the first ones match the answer or each other.
+      const wrong = [whole / d, whole - ans, ans + whole / d, whole * n, ans + 1, ans - 1, ans + 2].filter(v => v > 0 && v !== ans);
       return {
         prompt: `What is ${frac(n, d).html} of ${whole}?`,
         speak: `What is ${fracWords(n, d)} of ${whole}?`,

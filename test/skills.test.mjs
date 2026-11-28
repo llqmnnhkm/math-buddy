@@ -109,6 +109,20 @@ const expected = {
     if ((m = p.match(/^(\d+) \w+ hold (\d+) \w+\. How many \w+ are in (\d+) \w+\?/))) return (m[2] / m[1]) * m[3];
     throw new Error(`unknown Treasure Map question: ${p}`);
   },
+  y5_data(q) {
+    const v = Object.fromEntries([...q.visual.matchAll(/data-name="([^"]+)" data-v="(\d+)"/g)].map(m => [m[1], Number(m[2])]));
+    const vals = Object.values(v);
+    assert.equal(new Set(vals).size, 4, 'four different bars, so most and least are clear');
+    const p = q.prompt;
+    let m;
+    if ((m = p.match(/^How many children chose (.+) or (.+)\?$/))) return v[m[1]] + v[m[2]];
+    if ((m = p.match(/^How many children chose (.+)\?$/))) return v[m[1]];
+    if ((m = p.match(/^How many more children chose (.+) than (.+)\?$/))) return v[m[1]] - v[m[2]];
+    if (p.startsWith('Which was the most popular')) return Object.keys(v).find(k => v[k] === Math.max(...vals));
+    if (p.startsWith('How many children were asked')) return vals.reduce((a, b) => a + b, 0);
+    if (p.startsWith('What is the difference between the most')) return Math.max(...vals) - Math.min(...vals);
+    throw new Error(`unknown Chart Detective question: ${p}`);
+  },
   y5_money(q) {
     const sen = s => Math.round(parseFloat(s) * 100);
     let m;

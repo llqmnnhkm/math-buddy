@@ -47,11 +47,16 @@ export function withDistractors(ans, candidates, n = 4, key = x => String(x)) {
 /** Decimals without float noise: 2.3500000001 -> "2.35". */
 export const dec = v => String(Number(v.toFixed(3)));
 
-/** 4 choices in one unit ("12 cm²"). Whole answers stay numbers; decimal answers are strings like "2.35". */
+/**
+ * 4 choices in one unit ("12 cm²"). Whole answers stay numbers; decimal answers are strings like "2.35".
+ * unit may be [one, many] ("1 child", "3 children"). Whole answers are topped up with near numbers if the wrong list runs short.
+ */
 export function unitChoices(ans, wrong, unit) {
   const asText = typeof ans === 'string';
-  const opt = v => ({ html: `${asText ? v : fmtNum(v)} ${unit}`, value: v });
-  const cands = wrong.filter(x => x > 0 && (asText || Number.isInteger(x))).map(x => opt(asText ? dec(x) : x));
+  const name = v => (Array.isArray(unit) ? unit[Number(v) === 1 ? 0 : 1] : unit);
+  const opt = v => ({ html: `${asText ? v : fmtNum(v)} ${name(v)}`, value: v });
+  const near = asText ? [] : [1, 2, 3, 4].flatMap(d => [ans + d, ans - d]);
+  const cands = [...wrong, ...near].filter(x => x > 0 && (asText || Number.isInteger(x))).map(x => opt(asText ? dec(x) : x));
   return withDistractors(opt(ans), cands, 4, x => String(x.value));
 }
 

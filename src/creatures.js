@@ -130,6 +130,7 @@ export const BOSSES = {
   pre_coins: { name: 'Sen Snatcher', color: '#e0a83a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
   y5_time: { name: 'Tick Tyrant', color: '#d9534f', body: 'tall', eyes: 1, top: 'spikes', mouth: 'teeth' },
   y5_measure: { name: 'Mega Metre', color: '#4caf50', body: 'tall', eyes: 2, top: 'antenna', mouth: 'teeth' },
+  y5_data: { name: 'Graph Goblin', color: '#5b7cfa', body: 'blob', eyes: 3, top: 'tuft', mouth: 'teeth' },
   y5_coords: { name: 'Captain Grid', color: '#8bbf3a', body: 'pear', eyes: 1, top: 'horns', mouth: 'teeth' },
   y5_space: { name: 'Block Boss', color: '#c45bd6', body: 'round', eyes: 3, top: 'spikes', mouth: 'teeth' },
 };

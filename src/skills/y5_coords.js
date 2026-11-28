@@ -104,7 +104,7 @@ export default {
         prompt: 'How many units is it from A to B?',
         visual: grid(n, [{ x: A[0], y: A[1], name: 'A' }, { x: B[0], y: B[1], name: 'B' }]),
         answer: ans,
-        choices: unitChoices(ans, [ans + 1, ans - 1, p + q, ans + 2, fixed], ans === 1 ? 'unit' : 'units'),
+        choices: unitChoices(ans, [ans + 1, ans - 1, p + q, ans + 2, fixed], ['unit', 'units']),
         explanation: `A is at ${at(...A)} and B is at ${at(...B)}. Only the ${across ? 'across' : 'up'} number changes: ${Math.max(p, q)} − ${Math.min(p, q)} = ${ans} ${ans === 1 ? 'unit' : 'units'}.`,
       };
     }
