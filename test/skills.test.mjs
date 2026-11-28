@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SKILLS, asChoice } from '../src/skills/index.js';
-import { BOSSES, CREATURES, RARITY, mystery } from '../src/creatures.js';
+import { BOSSES, CREATURES, RARITY, mystery, creatureSvg, bossSvg } from '../src/creatures.js';
 import { icon } from '../src/icons.js';
 import { db, readBackup } from '../src/db.js';
 import { streakNow, record, finishSession, MAX_LEVEL, mastery, toNextLevel, clearMistake, hatchEgg } from '../src/engine.js';
@@ -210,6 +210,8 @@ for (const s of SKILLS) {
 
 assert.equal(new Set(CREATURES.map(c => c.id)).size, CREATURES.length, 'creature ids are unique');
 for (const c of CREATURES) assert.ok(RARITY[c.rarity], `${c.id}: rarity "${c.rarity}" is not in RARITY`);
+for (const c of CREATURES) assert.ok(!/undefined|NaN/.test(creatureSvg(c)), `${c.id}: a part of its drawing is missing`);
+for (const id of Object.keys(BOSSES)) assert.ok(!/undefined|NaN/.test(bossSvg(id)), `${id}: boss drawing is broken`);
 for (const c of CREATURES) assert.ok(!mystery().includes(c.color) && !mystery().includes(c.name), 'a creature not found yet shows nothing of itself');
 const hatchFirst = () => {
   const egg = db.addProfile('Egg', 'cat');

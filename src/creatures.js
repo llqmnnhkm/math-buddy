@@ -50,34 +50,89 @@ function mouthSvg(kind, y) {
 }
 
 const WINGS = '<path d="M26 66 Q-2 50 4 22 Q22 30 36 54Z M94 66 Q122 50 116 22 Q98 30 84 54Z" fill="#fff" stroke="#d6e6ff" stroke-width="3" stroke-linejoin="round"/>';
-const SPARKLES = [[10, 18, 7], [108, 30, 6], [104, 98, 5], [14, 96, 4]]
-  .map(([x, y, r]) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="#ffc83d"/>`).join('');
+
+/** A 4-point star. twinkle: animation delay in seconds, or null for a still one. */
+const star = (x, y, r, fill, twinkle = null) =>
+  `<path${twinkle === null ? '' : ` class="twinkle" style="animation-delay:${twinkle}s"`} d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="${fill}"/>`;
+
+// What each rarity adds: a glow behind, turning light rays, twinkling stars. Common adds nothing.
+const AURA = {
+  rare: { glow: '#5aa9ff', rays: 0, star: '#3a8dff', stars: [[14, 24, 6], [106, 96, 5]] },
+  epic: { glow: '#c38bff', rays: 8, star: '#a259ff', stars: [[12, 22, 7], [108, 34, 6], [104, 100, 5]] },
+  legendary: { glow: '#ffd23f', rays: 12, star: '#ffb703', stars: [[10, 16, 8], [110, 26, 7], [106, 100, 6], [12, 98, 5], [96, 4, 4], [24, 54, 4]] },
+};
+
+function auraSvg(c) {
+  const a = AURA[c.rarity];
+  if (!a) return '';
+  const rays = Array.from({ length: a.rays }, (_, i) => {
+    const t = (i / a.rays) * 2 * Math.PI, d = 0.13, R = 66;
+    const p = s => `${(60 + R * Math.cos(t + s)).toFixed(1)} ${(62 + R * Math.sin(t + s)).toFixed(1)}`;
+    return `<path d="M60 62 L${p(-d)} L${p(d)}Z"/>`;
+  }).join('');
+  const halo = c.rarity === 'legendary'
+    ? '<circle class="halo" cx="60" cy="62" r="55" fill="none" stroke="#ffe38a" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/>'
+    : '';
+  return `<defs><radialGradient id="glow-${c.id}"><stop offset="0" stop-color="${a.glow}" stop-opacity=".85"/><stop offset=".7" stop-color="${a.glow}" stop-opacity=".25"/><stop offset="1" stop-color="${a.glow}" stop-opacity="0"/></radialGradient></defs>
+    ${rays ? `<g class="rays" fill="${a.glow}" opacity=".35">${rays}</g>` : ''}
+    <circle class="glow" cx="60" cy="62" r="60" fill="url(#glow-${c.id})"/>${halo}`;
+}
+
+/** Epic and legendary bodies shine with a gradient; legendary ones can bring their own colours. */
+function bodyFill(c, defs) {
+  if (c.rarity !== 'epic' && c.rarity !== 'legendary') return c.color;
+  const stops = c.gradient ?? [shade(c.color, 45), c.color, shade(c.color, -25)];
+  defs.push(`<linearGradient id="body-${c.id}" x1="0" y1="0" x2=".6" y2="1">${stops.map((s, i) => `<stop offset="${i / (stops.length - 1)}" stop-color="${s}"/>`).join('')}</linearGradient>`);
+  return `url(#body-${c.id})`;
+}
+
+// Legendary pieces: feathered wings, a royal cape, a jewelled crown, a gem.
+const FEATHERS = (() => {
+  const side = '<ellipse cx="20" cy="36" rx="7" ry="19" transform="rotate(-18 20 36)"/><ellipse cx="14" cy="50" rx="8" ry="22" transform="rotate(-42 14 50)"/><ellipse cx="14" cy="66" rx="7" ry="19" transform="rotate(-68 14 66)"/>';
+  return `<defs><linearGradient id="feather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd1ee"/></linearGradient></defs>
+    <g fill="url(#feather)" stroke="#ffc2e6" stroke-width="2"><g transform="translate(7 0)">${side}</g><g transform="translate(113 0) scale(-1 1)">${side}</g></g>`;
+})();
+const CAPE = '<path d="M30 42 Q60 30 90 42 L106 112 Q60 122 14 112Z" fill="#d62839"/><path d="M14 112 Q60 122 106 112" stroke="#ffc83d" stroke-width="4" fill="none"/><path d="M30 42 Q60 30 90 42" stroke="#ffc83d" stroke-width="4" fill="none"/>';
+const ROYAL_CROWN = '<path d="M36 24 L40 0 L50 12 L60 -4 L70 12 L80 0 L84 24Z" fill="#ffc83d" stroke="#e09a00" stroke-width="2" stroke-linejoin="round"/><rect x="36" y="20" width="48" height="6" rx="3" fill="#e09a00"/><circle cx="60" cy="8" r="4" fill="#e63946"/><circle cx="46" cy="16" r="3" fill="#3a86ff"/><circle cx="74" cy="16" r="3" fill="#2a9d8f"/>';
+const GEM = '<path d="M60 80 L68 88 L60 98 L52 88Z" fill="#4cc9f0" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M57 86 L60 83 L63 86" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>';
 
 /** Build a creature from parts. */
 export function creatureSvg(c, { angry = false, crown = c.crown } = {}) {
   const dark = shade(c.color, -35);
+  const defs = [];
+  const fill = bodyFill(c, defs);
   const spots = c.spots
     ? `<circle cx="32" cy="80" r="6" fill="${dark}" opacity=".5"/><circle cx="90" cy="70" r="5" fill="${dark}" opacity=".5"/><circle cx="84" cy="94" r="4" fill="${dark}" opacity=".5"/>`
     : '';
-  const crownSvg = crown
+  const crownSvg = c.royal ? ROYAL_CROWN : crown
     ? '<path d="M40 22 L44 2 L54 14 L60 0 L66 14 L76 2 L80 22Z" fill="#ffc83d"/><circle cx="60" cy="10" r="3" fill="#ff5d5d"/>'
     : '';
+  // A shine on rare and better: light catching the top of the head.
+  const shine = c.rarity && c.rarity !== 'common' ? '<ellipse cx="44" cy="40" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-30 44 40)"/>' : '';
+  const aura = AURA[c.rarity];
+  const stars = (aura?.stars ?? []).map(([x, y, r], i) => star(x, y, r, aura.star, i * 0.3)).join('');
   const eyeY = c.body === 'tall' ? 50 : 56;
-  return `<svg class="art creature" viewBox="0 -6 120 126" role="img" aria-label="${c.name}">
+  return `<svg class="art creature ${c.rarity ?? ''}" viewBox="0 -6 120 126" role="img" aria-label="${c.name}">
+    ${defs.length ? `<defs>${defs.join('')}</defs>` : ''}
+    ${auraSvg(c)}
     <ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".08"/>
-    ${c.rarity === 'legendary' ? SPARKLES : ''}
-    ${c.wings ? WINGS : ''}
+    ${c.cape ? CAPE : ''}
+    ${c.wings === 'feathers' ? FEATHERS : c.wings ? WINGS : ''}
     ${topSvg(c.top, c.color)}
     <ellipse cx="22" cy="82" rx="9" ry="13" fill="${dark}" transform="rotate(25 22 82)"/>
     <ellipse cx="98" cy="82" rx="9" ry="13" fill="${dark}" transform="rotate(-25 98 82)"/>
-    <path d="${bodyPath(c.body)}" fill="${c.color}"/>
+    <path d="${bodyPath(c.body)}" fill="${fill}"/>
+    ${shine}
     <ellipse cx="60" cy="88" rx="24" ry="17" fill="${c.belly}" opacity=".9"/>
     ${spots}
+    ${c.gem ? GEM : ''}
+    ${c.chestStar ? star(60, 90, 9, '#fff') : ''}
     <ellipse cx="44" cy="110" rx="10" ry="6" fill="${dark}"/><ellipse cx="76" cy="110" rx="10" ry="6" fill="${dark}"/>
     ${eyesSvg(c.eyes, eyeY, angry)}
     ${mouthSvg(c.mouth, eyeY + 18)}
     <circle cx="30" cy="${eyeY + 14}" r="5" fill="#ff9aa2" opacity=".5"/><circle cx="90" cy="${eyeY + 14}" r="5" fill="#ff9aa2" opacity=".5"/>
     ${crownSvg}
+    ${stars}
   </svg>`;
 }
 
@@ -113,8 +168,10 @@ export const CREATURES = [
   { id: 'ember', name: 'Ember', rarity: 'epic', body: 'round', color: '#ff5d4a', belly: '#ffe0d6', eyes: 2, top: 'flame', mouth: 'teeth', spots: false },
   { id: 'frost', name: 'Frost', rarity: 'epic', body: 'blob', color: '#bfe9ff', belly: '#ffffff', eyes: 3, top: 'spikes', mouth: 'smile', spots: false, wings: true },
   { id: 'nova', name: 'Nova', rarity: 'epic', body: 'pear', color: '#8a6cff', belly: '#ece6ff', eyes: 1, top: 'unihorn', mouth: 'smile', spots: true },
-  { id: 'aurora', name: 'Aurora', rarity: 'legendary', body: 'round', color: '#ff9ad5', belly: '#fff0fa', eyes: 2, top: 'unihorn', mouth: 'o', spots: false, wings: true },
-  { id: 'goldie', name: 'King Goldie', rarity: 'legendary', body: 'tall', color: '#ffc83d', belly: '#fff6d6', eyes: 2, top: 'none', mouth: 'smile', spots: false, crown: true },
+  { id: 'aurora', name: 'Aurora', rarity: 'legendary', body: 'round', color: '#d98cf0', belly: '#fff0fa', eyes: 2, top: 'unihorn', mouth: 'smile', spots: false,
+    wings: 'feathers', chestStar: true, gradient: ['#ffb3e0', '#c39bff', '#8fd8ff', '#9ef0c8'] },
+  { id: 'goldie', name: 'King Goldie', rarity: 'legendary', body: 'tall', color: '#f2b62e', belly: '#fff6d6', eyes: 2, top: 'none', mouth: 'smile', spots: false,
+    royal: true, cape: true, gem: true, gradient: ['#fff4b0', '#ffd23f', '#e8a200', '#ffd96b'] },
 ];
 
 export const creature = id => creatureSvg(CREATURES.find(c => c.id === id) || CREATURES[0]);
