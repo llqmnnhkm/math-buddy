@@ -4,7 +4,7 @@ import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS } from 
 import { skillsFor, getSkill } from './skills/index.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
-  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow,
+  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel,
 } from './engine.js';
 import { CREATURES, creature, silhouette, eggSvg, BOSSES, bossSvg } from './creatures.js';
 import { numChoices, fmtNum } from './skills/util.js';
@@ -157,7 +157,7 @@ function map() {
             <span class="island-name">${s.name}</span>
             <span class="island-topic">${s.topic}</span>
             <span class="lvl">${'●'.repeat(st.level)}${'○'.repeat(MAX_LEVEL - st.level)} Level ${st.level}</span>
-            <span class="mbar"><i style="width:${st.mastery}%"></i></span>
+            <span class="mbar" title="Next level"><i style="width:${toNextLevel(st)}%"></i></span>
           </button>
           ${bossOpen
             ? `<button class="boss-btn" data-boss="${s.id}">${icon('sword')} ${won ? 'Rematch' : 'Boss battle!'}</button>`
@@ -821,7 +821,7 @@ function parentCard(p) {
         <td><span class="skill-ic">${icon(sk.icon)}</span> ${sk.name}</td>
         <td>${s.level}/${MAX_LEVEL}</td>
         <td>${Math.round((s.correct / s.attempts) * 100)}%</td>
-        <td><span class="mbar"><i style="width:${s.mastery}%"></i></span></td>
+        <td><span class="mbar"><i style="width:${mastery(s)}%"></i></span></td>
         <td>${new Date(s.last).toLocaleDateString('en-MY')}</td>
       </tr>`).join('')}</tbody>
     </table></div>` : '<p class="muted">No games played yet.</p>'}

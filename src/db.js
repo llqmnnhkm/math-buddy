@@ -22,7 +22,7 @@ export function save() {
 }
 
 const newSkill = () => ({
-  level: 1, attempts: 0, correct: 0, recent: [], wrongRun: 0, mastery: 0, last: null,
+  level: 1, attempts: 0, correct: 0, recent: [], wrongRun: 0, last: null,
 });
 
 const freshProgress = () => ({

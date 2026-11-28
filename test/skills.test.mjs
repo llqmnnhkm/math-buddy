@@ -5,7 +5,7 @@ import { SKILLS } from '../src/skills/index.js';
 import { BOSSES } from '../src/creatures.js';
 import { icon } from '../src/icons.js';
 import { db, readBackup } from '../src/db.js';
-import { streakNow, record, finishSession, MAX_LEVEL } from '../src/engine.js';
+import { streakNow, record, finishSession, MAX_LEVEL, mastery, toNextLevel } from '../src/engine.js';
 import { answerBoxes } from '../src/column.js';
 
 /* ---------- Every skill is wired up ---------- */
@@ -173,6 +173,17 @@ for (const [why, text] of [
   ['streak missing its object', backup([{ ...good, streak: null }])],
   ['a skill that is a number', backup([{ ...good, skills: { y5_time: 5 } }])],
 ]) assert.throws(() => readBackup(text), /not a Math Buddy backup/, `backup with ${why} should be refused`);
+
+/* ---------- Progress bars ---------- */
+
+assert.equal(toNextLevel({ level: 2, recent: [1, 0, 1] }), 50);
+assert.equal(toNextLevel({ level: MAX_LEVEL, recent: [] }), 100);
+assert.equal(mastery({ level: 1, recent: [] }), 0);
+assert.equal(mastery({ level: 4, recent: [1, 1, 0, 0] }), Math.round((3.5 / MAX_LEVEL) * 100));
+// Playing moves the bar, from a saved player that never had the old stored number.
+const fresh = db.addProfile('Bar', 'cat');
+for (let k = 0; k < 3; k++) record(fresh, 'pre_count', true);
+assert.equal(toNextLevel(db.skill(fresh, 'pre_count')), 75);
 
 /* ---------- Streak shown on screen ---------- */
 

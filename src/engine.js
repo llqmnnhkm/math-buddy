@@ -49,12 +49,19 @@ export function record(p, skillId, correct) {
     s.recent = [];
   }
 
-  const acc = s.recent.length ? sum(s.recent) / s.recent.length : 0;
-  s.mastery = Math.round(((s.level - 1) + acc) / MAX_LEVEL * 100);
   s.last = Date.now();
   save();
   return s.level - before; // +1 level up, -1 level down, 0 same
 }
+
+// Worked out when shown, never saved, so they always match the current number of levels.
+/** Overall progress through all levels, 0 to 100 (parent corner). */
+export const mastery = s => {
+  const acc = s.recent?.length ? sum(s.recent) / s.recent.length : 0;
+  return Math.round(((s.level - 1) + acc) / MAX_LEVEL * 100);
+};
+/** How close to the next level, 0 to 100 (island bar). 4 right of the last 5 levels up. */
+export const toNextLevel = s => (s.level >= MAX_LEVEL ? 100 : Math.min(100, sum(s.recent || []) * 25));
 
 const dayKey = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
