@@ -1,4 +1,5 @@
 // Local storage for profiles and progress. Everything stays on this device.
+import { MAX_LEVEL } from './engine.js'; // engine imports db too; MAX_LEVEL is only read when a backup is checked
 const KEY = 'mathbuddy:v1';
 
 const blank = () => ({ profiles: [], current: null });
@@ -29,6 +30,7 @@ const freshProgress = () => ({
   stars: 0, totalStars: 0, stickers: [], badges: [], skills: {}, best: {},
   streak: { count: 0, last: null }, sessions: [],
   egg: { cracks: 0, need: 2 }, creatures: [], trophies: {}, outfit: {}, closet: [],
+  mistakes: {}, // "skillId:level" -> how many to practise
 });
 
 /** Fill in fields added in later versions so older saved players keep working. */
@@ -69,7 +71,10 @@ export function readBackup(text) {
     for (const [k, v] of Object.entries(freshProgress())) {
       if (p[k] !== undefined && (p[k] === null || Array.isArray(p[k]) !== Array.isArray(v) || typeof p[k] !== typeof v)) throw new Error(NOT_BACKUP);
     }
-    if (Object.values(p.skills || {}).some(s => !s || typeof s !== 'object' || Array.isArray(s))) throw new Error(NOT_BACKUP);
+    // Questions are made from these levels, so a level outside 1..MAX_LEVEL would break an island.
+    const okLevel = l => Number.isInteger(l) && l >= 1 && l <= MAX_LEVEL;
+    if (Object.values(p.skills || {}).some(s => !s || typeof s !== 'object' || Array.isArray(s) || !okLevel(s.level))) throw new Error(NOT_BACKUP);
+    if (Object.entries(p.mistakes || {}).some(([k, n]) => !okLevel(Number(k.split(':')[1])) || !Number.isInteger(n) || n < 1)) throw new Error(NOT_BACKUP);
   }
   return data.profiles;
 }

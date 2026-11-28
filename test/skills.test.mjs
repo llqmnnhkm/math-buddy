@@ -1,11 +1,11 @@
 // Every island's questions, plus backup files and streaks. Run with: node test/skills.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { SKILLS } from '../src/skills/index.js';
+import { SKILLS, asChoice } from '../src/skills/index.js';
 import { BOSSES } from '../src/creatures.js';
 import { icon } from '../src/icons.js';
 import { db, readBackup } from '../src/db.js';
-import { streakNow, record, finishSession, MAX_LEVEL, mastery, toNextLevel } from '../src/engine.js';
+import { streakNow, record, finishSession, MAX_LEVEL, mastery, toNextLevel, clearMistake } from '../src/engine.js';
 import { answerBoxes } from '../src/column.js';
 
 /* ---------- Every skill is wired up ---------- */
@@ -141,6 +141,32 @@ for (const s of SKILLS) {
   }
 }
 
+/* ---------- Bosses and "Practise my mistakes" can ask any island, at any level ---------- */
+
+for (const s of SKILLS) {
+  for (let level = 1; level <= MAX_LEVEL; level++) {
+    const q = asChoice(s, level);
+    const vals = q.choices.map(c => String(c.value ?? c));
+    assert.ok(vals.length >= 2 && new Set(vals).size === vals.length, `${s.id} level ${level}: tap choices ${vals}`);
+    assert.equal(vals.filter(v => v === String(q.answer)).length, 1, `${s.id} level ${level}: answer missing from tap choices`);
+  }
+}
+
+/* ---------- Mistakes to practise ---------- */
+
+const kid = db.addProfile('Kid', 'cat');
+db.skill(kid, 'y5_money').level = 4;
+record(kid, 'y5_money', false);
+record(kid, 'y5_money', false); // the second miss drops to level 3, but it was asked at level 4
+record(kid, 'y5_money', true);
+assert.equal(db.skill(kid, 'y5_money').level, 3);
+assert.deepEqual(kid.mistakes, { 'y5_money:4': 2 }, 'a wrong answer is kept with the level it was asked at');
+clearMistake(kid, 'y5_money:4');
+for (let k = 0; k < 40; k++) record(kid, 'y5_speed', false);
+assert.ok(Object.values(kid.mistakes).every(n => n <= 9) && Object.keys(kid.mistakes).length <= 3 * MAX_LEVEL, 'mistakes stay a short list');
+clearMistake(kid, 'y5_money:4');
+assert.equal(kid.mistakes['y5_money:4'], undefined, 'practised right, so it is gone');
+
 /* ---------- Time Travel's learning questions go in order, for each child ---------- */
 
 const timeTravel = SKILLS.find(s => s.id === 'y5_time');
@@ -157,10 +183,12 @@ assert.equal(amy.learn, 3);
 const player = db.addProfile("D'Arcy", 'cat');
 record(player, 'y5_time', true);
 finishSession(player, 'y5_time', { correct: 3, total: 5 });
-assert.equal(readBackup(db.backup())[0].name, "D'Arcy");
+// Every player made above (with levels and mistakes saved) must come back from the app's own backup.
+assert.deepEqual(readBackup(db.backup()).map(x => x.name), db.profiles.map(x => x.name));
+assert.ok(db.profiles.some(x => x.name === "D'Arcy"));
 
 const backup = profiles => JSON.stringify({ app: 'math-buddy', version: 1, profiles });
-const good = { id: 'abc123', name: "D'Arcy & Co", stars: 3, streak: { count: 1, last: '2026-11-28' }, skills: { y5_time: { level: 2 } } };
+const good = { id: 'abc123', name: "D'Arcy & Co", stars: 3, streak: { count: 1, last: '2026-11-28' }, skills: { y5_time: { level: 2 } }, mistakes: { 'y5_time:2': 3 } };
 assert.equal(readBackup(backup([good])).length, 1);
 for (const [why, text] of [
   ['not JSON', 'hello'],
@@ -172,6 +200,9 @@ for (const [why, text] of [
   ['stickers not a list', backup([{ ...good, stickers: 5 }])],
   ['streak missing its object', backup([{ ...good, streak: null }])],
   ['a skill that is a number', backup([{ ...good, skills: { y5_time: 5 } }])],
+  ['a level past the last one', backup([{ ...good, skills: { y5_time: { level: 99 } } }])],
+  ['a mistake at level 0', backup([{ ...good, mistakes: { 'y5_time:0': 2 } }])],
+  ['a mistake count that is not whole', backup([{ ...good, mistakes: { 'y5_time:2': 1.5 } }])],
 ]) assert.throws(() => readBackup(text), /not a Math Buddy backup/, `backup with ${why} should be refused`);
 
 /* ---------- Progress bars ---------- */

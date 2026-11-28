@@ -39,6 +39,11 @@ export function record(p, skillId, correct) {
   if (correct) s.correct++;
   s.recent = [...(s.recent || []), correct ? 1 : 0].slice(-5);
   s.wrongRun = correct ? 0 : (s.wrongRun || 0) + 1;
+  if (!correct) {
+    // Counted per island and level ("y5_time:4"), so the list stays small even after a fast Speed Round.
+    const key = `${skillId}:${before}`;
+    p.mistakes[key] = Math.min(MISTAKE_CAP, (p.mistakes[key] || 0) + 1);
+  }
 
   if (s.recent.length >= 5 && sum(s.recent) >= 4 && s.level < MAX_LEVEL) {
     s.level++;
@@ -52,6 +57,14 @@ export function record(p, skillId, correct) {
   s.last = Date.now();
   save();
   return s.level - before; // +1 level up, -1 level down, 0 same
+}
+
+const MISTAKE_CAP = 9;
+/** Answered right on the first try in "Practise my mistakes": one less of that kind to practise. */
+export function clearMistake(p, key) {
+  if (--p.mistakes[key] > 0) return save();
+  delete p.mistakes[key];
+  save();
 }
 
 // Worked out when shown, never saved, so they always match the current number of levels.

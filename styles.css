@@ -328,6 +328,9 @@ td .mbar { background: #eee9f5; width: 90px; }
 .egg-text { flex: 1; display: flex; flex-direction: column; }
 .egg-text small { color: var(--muted); font-weight: 700; }
 .egg-count { font-weight: 800; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.egg-card.practice { background: #e8f4ff; }
+.practice-ic { width: 48px; height: 48px; flex: none; display: grid; place-items: center; color: #3a7bd5; }
+.practice-ic svg { width: 40px; height: 40px; }
 .egg-line { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px auto; max-width: 420px; text-align: left; background: var(--card); border-radius: 18px; padding: 8px 14px; }
 .egg-line div { display: flex; flex-direction: column; }
 .egg-line small { color: var(--muted); font-weight: 700; }

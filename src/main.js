@@ -1,13 +1,13 @@
 import { db, save, upgradeProfile, readBackup } from './db.js';
 import { speak, sfx, setSound, soundOn, stopSpeech } from './audio.js';
 import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS } from './fx.js';
-import { skillsFor, getSkill } from './skills/index.js';
+import { skillsFor, getSkill, asChoice } from './skills/index.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
-  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel,
+  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake,
 } from './engine.js';
 import { CREATURES, creature, silhouette, eggSvg, BOSSES, bossSvg } from './creatures.js';
-import { numChoices, fmtNum } from './skills/util.js';
+import { fmtNum, shuffle } from './skills/util.js';
 import { columnForm, answerBoxes, fillBoxes, readBoxes, startBox } from './column.js';
 import { icon } from './icons.js';
 import { animal, ANIMAL_IDS, sticker } from './art.js';
@@ -136,6 +136,7 @@ function map() {
   setOutfit(p.outfit);
   const ready = eggReady(p);
   const left = p.egg.need - p.egg.cracks;
+  const missed = mistakesOf(p).reduce((a, m) => a + m.n, 0);
   show(`${topbar(p, `<button class="icon-btn" id="closet" aria-label="Kiko's closet">${icon('coat-hanger')}</button><button class="icon-btn" id="stickers" aria-label="My collection">${icon('sticker')}</button><button class="icon-btn" id="sound" aria-label="Sound">${icon(soundOn() ? 'speaker-high' : 'speaker-slash')}</button>`)}
   <div class="screen">
     ${mascot(hello)}
@@ -145,6 +146,10 @@ function map() {
       <small>${ready ? 'Tap to hatch it' : `${left} more ${left === 1 ? 'round' : 'rounds'} to hatch`}</small></span>
       <span class="egg-count">${icon('egg-crack')} ${p.creatures.length}/${CREATURES.length}</span>
     </button>
+    ${missed ? `<button class="egg-card practice" id="practice">
+      <span class="practice-ic">${icon(PRACTICE.icon)}</span>
+      <span class="egg-text"><b>Practise my mistakes</b><small>${missed} ${missed === 1 ? 'question' : 'questions'} to try again</small></span>
+    </button>` : ''}
     <div class="island-grid">
       ${list.map(s => {
         const st = db.skill(p, s.id);
@@ -172,6 +177,7 @@ function map() {
   $('#closet').onclick = () => closet();
   $('#egg').onclick = () => (eggReady(p) ? hatchScreen() : mascotSay(`Finish ${left} more ${left === 1 ? 'round' : 'rounds'} and your egg will hatch!`, 'happy'));
   $$('.boss-btn[data-boss]').forEach(b => b.onclick = () => { sfx('tap'); bossBattle(b.dataset.boss); });
+  $('#practice')?.addEventListener('click', () => { sfx('tap'); practise(); });
   $('#sound').onclick = () => { setSound(!soundOn()); map(); };
   $('#switch').onclick = () => { db.setMode(p, p.mode === 'pre' ? 'y5' : 'pre'); map(); };
   $$('.island').forEach(b => b.onclick = () => { sfx('tap'); play(b.dataset.id); });
@@ -186,6 +192,28 @@ function play(id) {
   gen++;
   playing = true;
   ({ choice: runChoice, balloon: runBalloon, speed: runSpeed })[skill.gameType](skill, p);
+}
+
+/* ---------- Practise my mistakes ---------- */
+
+const PRACTICE = { id: 'practice', icon: 'arrow-counter-clockwise', name: 'Practise my mistakes' };
+
+/** The kinds of question this child got wrong, in their mode, most missed first. Checked here, since backups feed it. */
+function mistakesOf(p) {
+  return Object.entries(p.mistakes)
+    .map(([key, n]) => { const [id, l] = key.split(':'); return { key, n, skill: getSkill(id), level: Number(l) }; })
+    .filter(m => m.skill?.mode === p.mode && Number.isInteger(m.level) && m.level >= 1 && m.level <= MAX_LEVEL && m.n > 0)
+    .sort((a, b) => b.n - a.n);
+}
+
+function practise() {
+  const p = db.current();
+  const total = p.mode === 'pre' ? 5 : 10;
+  const round = shuffle(mistakesOf(p).flatMap(m => Array(m.n).fill(m)).slice(0, total));
+  if (!round.length) return map();
+  gen++;
+  playing = true;
+  runChoice(PRACTICE, p, round);
 }
 
 const progressBar = (skill, i, total) => `<header class="topbar">
@@ -247,13 +275,15 @@ function levelNote(p, change) {
 }
 
 // Multiple choice: counting, adding, shapes, fractions, rounding, money.
-function runChoice(skill, p) {
-  const total = p.mode === 'pre' ? 5 : 10;
+// With a practice list, each question comes from a missed kind instead, and island levels stay as they are.
+function runChoice(skill, p, practice = null) {
+  const total = practice ? practice.length : p.mode === 'pre' ? 5 : 10;
   let i = 0, first = 0;
   const combo = comboTracker();
   const next = () => {
     if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
-    const q = nextQuestion(skill, p);
+    const m = practice?.[i];
+    const q = m ? asChoice(m.skill, m.level) : nextQuestion(skill, p);
     let wrong = 0, done = false;
     show(`${progressBar(skill, i, total)}
     <div class="screen play">
@@ -276,9 +306,9 @@ function runChoice(skill, p) {
         b.classList.add('right');
         sfx('right');
         if (!wrong) first++;
-        const change = record(p, skill.id, !wrong);
         cheer(p);
-        levelNote(p, change);
+        if (!m) levelNote(p, record(p, skill.id, !wrong));
+        else if (!wrong) clearMistake(p, m.key);
         combo.hit(!wrong);
         i++;
         later(next, wrong >= 2 ? 2600 : 1200);
@@ -504,7 +534,7 @@ function result(skill, p, r) {
       <button class="btn alt" id="map">${icon('map-trifold')} Back to map</button>
     </div>
   </div>`, p.mode);
-  $('#again').onclick = () => play(skill.id);
+  $('#again').onclick = () => (skill === PRACTICE ? practise() : play(skill.id));
   $('#map').onclick = map;
   $('#hatch')?.addEventListener('click', hatchScreen);
   sfx('win');
@@ -565,16 +595,6 @@ function hatchScreen() {
 
 /* ---------- Boss battles ---------- */
 
-// Turn any question into tap-to-answer choices, so every island can have a boss.
-function bossQuestion(skill) {
-  const q = skill.generate(BOSS_LEVEL);
-  if (q.choices) return q;
-  if (q.numbers) return { ...q, choices: q.numbers, choiceClass: 'big' };
-  const spread = Math.max(3, Math.round(q.answer * 0.1));
-  const choices = numChoices(q.answer, 4, spread, 0).map(n => ({ html: fmtNum(n), value: n }));
-  return { ...q, choices, explanation: q.explanation || `The answer is ${fmtNum(q.answer)}.` };
-}
-
 function bossBattle(id) {
   const skill = getSkill(id);
   const p = db.current();
@@ -605,7 +625,7 @@ function bossBattle(id) {
   const next = () => {
     if (hp <= 0) return end(true);
     if (hearts <= 0) return end(false);
-    const q = bossQuestion(skill);
+    const q = asChoice(skill, BOSS_LEVEL);
     asked++;
     let done = false;
     show(`${bar()}<div class="screen play">
@@ -807,6 +827,8 @@ function parentCard(p) {
   const week = p.sessions.filter(s => Date.now() - s.at < 7 * 864e5);
   const weekStars = week.reduce((a, s) => a + s.stars, 0);
   const modeName = p.mode === 'pre' ? 'Little Learners' : p.mode === 'y5' ? 'Standard 5' : 'No mode yet';
+  // Weak spots: the island and level of the questions missed most, still waiting to be practised.
+  const spots = mistakesOf(p).slice(0, 3).map(m => `<b>${m.skill.name}</b> level ${m.level} (${m.n})`);
   return `<div class="card pcard">
     <div class="prow">
       <span class="avatar">${animal(p.avatar)}</span>
@@ -815,6 +837,7 @@ function parentCard(p) {
       <div class="pill">${FIRE} ${streakNow(p)}</div>
     </div>
     <p class="summary">This week: ${week.length} ${week.length === 1 ? 'round' : 'rounds'}, ${weekStars} stars earned.${weak ? ` Needs more practice: <b>${weak.sk.name}</b>.` : ''}</p>
+    ${spots.length ? `<p class="summary">Most missed: ${spots.join(', ')}. These come back in <i>Practise my mistakes</i>.</p>` : ''}
     ${played.length ? `<div class="table-wrap"><table>
       <thead><tr><th>Skill</th><th>Level</th><th>Accuracy</th><th>Mastery</th><th>Last played</th></tr></thead>
       <tbody>${played.map(({ sk, s }) => `<tr>
