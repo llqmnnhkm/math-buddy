@@ -59,6 +59,19 @@ const expected = {
     }
     return undefined;
   },
+  y5_measure(q) {
+    const B = { mm: 1, cm: 10, m: 1000, km: 1e6, g: 1, kg: 1000, 'mℓ': 1, 'ℓ': 1000 };
+    const p = q.prompt;
+    let m, v;
+    if ((m = p.match(/^Change <b>([\d .]+) ([a-zℓ]+) ([\d ]+) ([a-zℓ]+)<\/b> to ([a-zℓ]+)\./))) v = (num(m[1]) * B[m[2]] + num(m[3]) * B[m[4]]) / B[m[5]];
+    else if ((m = p.match(/^Change <b>([\d .]+) ([a-zℓ]+)<\/b> to ([a-zℓ]+)\./))) v = (num(m[1]) * B[m[2]]) / B[m[3]];
+    else if ((m = p.match(/<span>(\d+)<\/span><span>(\d+)<\/span><\/span> ([a-zℓ]+)<\/b> to ([a-zℓ]+)\./))) v = (m[1] * B[m[3]]) / m[2] / B[m[4]];
+    else if ((m = p.match(/is (\d+) m long\. .+ cuts off (\d+) cm/))) v = m[1] * 100 - m[2];
+    else if ((m = p.match(/buys (\d+) packets of flour\. Each packet is ([\d ]+) g\. How many kg/))) v = (m[1] * num(m[2])) / 1000;
+    else if ((m = p.match(/holds (\d+) ℓ of juice\. .+ into (\d+) cups/))) v = (m[1] * 1000) / m[2];
+    else throw new Error(`unknown Measure Up question: ${p}`);
+    return Math.abs(valueOf(String(q.answer)) - v) < 1e-9 ? q.answer : `${v}`;
+  },
   y5_money(q) {
     const sen = s => Math.round(parseFloat(s) * 100);
     let m;

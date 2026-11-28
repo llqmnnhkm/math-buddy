@@ -54,7 +54,7 @@ Parent corner (behind a maths gate) → progress per child, reset, delete
 | 2. Fractions, decimals and percentages | Pizza Fractions | ✅ Done |
 | 3. Money | Night Market | ✅ Done |
 | 4. Time | Time Travel (decades, centuries) | ✅ Done |
-| 5. Measurement (length, mass, volume) | Planned | Planned |
+| 5. Measurement (length, mass, volume) | Measure Up | ✅ Done |
 | 6. Space (angles, polygons, perimeter, area, volume) | Planned | Planned |
 | 7. Coordinates, ratio and proportion | Treasure Map | Planned |
 | 8. Data handling | Planned | Planned |

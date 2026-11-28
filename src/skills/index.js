@@ -11,10 +11,11 @@ import y5Money from './y5_money.js';
 import preCompare from './pre_compare.js';
 import preCoins from './pre_coins.js';
 import y5Time from './y5_time.js';
+import y5Measure from './y5_measure.js';
 
 export const SKILLS = [
   preCount, preBalloon, preAdd, preShapes, preCompare, preCoins,
-  y5Speed, y5Rounding, y5Fractions, y5Money, y5Time,
+  y5Speed, y5Rounding, y5Fractions, y5Money, y5Time, y5Measure,
 ];
 export const skillsFor = mode => SKILLS.filter(s => s.mode === mode);
 export const getSkill = id => SKILLS.find(s => s.id === id);

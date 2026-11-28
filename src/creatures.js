@@ -129,6 +129,7 @@ export const BOSSES = {
   pre_compare: { name: 'Greedy Gus', color: '#b06fe0', body: 'blob', eyes: 2, top: 'tuft', mouth: 'teeth' },
   pre_coins: { name: 'Sen Snatcher', color: '#e0a83a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
   y5_time: { name: 'Tick Tyrant', color: '#d9534f', body: 'tall', eyes: 1, top: 'spikes', mouth: 'teeth' },
+  y5_measure: { name: 'Mega Metre', color: '#4caf50', body: 'tall', eyes: 2, top: 'antenna', mouth: 'teeth' },
 };
 
 export const bossSvg = skillId => {
