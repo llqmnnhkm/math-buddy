@@ -211,6 +211,7 @@ for (const s of SKILLS) {
 assert.equal(new Set(CREATURES.map(c => c.id)).size, CREATURES.length, 'creature ids are unique');
 for (const c of CREATURES) assert.ok(RARITY[c.rarity], `${c.id}: rarity "${c.rarity}" is not in RARITY`);
 for (const c of CREATURES) assert.ok(!/undefined|NaN/.test(creatureSvg(c)), `${c.id}: a part of its drawing is missing`);
+for (const c of [...CREATURES, ...Object.values(BOSSES)]) assert.ok([2, 3].includes(c.eyes), `${c.name}: 2 or 3 eyes, no one-eyed creatures`);
 for (const id of Object.keys(BOSSES)) assert.ok(!/undefined|NaN/.test(bossSvg(id)), `${id}: boss drawing is broken`);
 for (const c of CREATURES) assert.ok(!mystery().includes(c.color) && !mystery().includes(c.name), 'a creature not found yet shows nothing of itself');
 const hatchFirst = () => {

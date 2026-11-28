@@ -16,13 +16,18 @@ function bodyPath(shape) {
   }
 }
 
-function eyesSvg(count, y, angry = false) {
-  const xs = count === 1 ? [60] : count === 2 ? [46, 74] : [40, 60, 80];
-  const r = count === 1 ? 13 : 9;
+// Two or three eyes only: one-eyed creatures looked odd.
+function eyesSvg(count, y, angry = false, lashes = false) {
+  const xs = count === 3 ? [40, 60, 80] : [46, 74];
+  const r = 9;
   const brows = angry
     ? xs.map((x, i) => `<path d="M${x - r} ${y - r - 6} L${x + r} ${y - r - 6 + (i < xs.length / 2 ? 6 : -6)}" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`).join('')
     : '';
-  return xs.map(x => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + 2}" cy="${y + 1}" r="${r * 0.5}" fill="${INK}"/><circle cx="${x + 4}" cy="${y - 2}" r="${r * 0.18}" fill="#fff"/>`).join('') + brows;
+  // Lashes flick outwards from each eye.
+  const lash = lashes
+    ? xs.map((x, i) => { const s = i < xs.length / 2 ? -1 : 1; return `<path d="M${x + s * 8} ${y - 4} l${s * 4} -3 M${x + s * 9} ${y} l${s * 5} -1" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`; }).join('')
+    : '';
+  return xs.map(x => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + 2}" cy="${y + 1}" r="${r * 0.5}" fill="${INK}"/><circle cx="${x + 4}" cy="${y - 2}" r="${r * 0.18}" fill="#fff"/>`).join('') + brows + lash;
 }
 
 function topSvg(top, color) {
@@ -59,19 +64,27 @@ const star = (x, y, r, fill, twinkle = null) =>
 const AURA = {
   rare: { glow: '#5aa9ff', rays: 0, star: '#3a8dff', stars: [[14, 24, 6], [106, 96, 5]] },
   epic: { glow: '#c38bff', rays: 8, star: '#a259ff', stars: [[12, 22, 7], [108, 34, 6], [104, 100, 5]] },
-  legendary: { glow: '#ffd23f', rays: 12, star: '#ffb703', stars: [[10, 16, 8], [110, 26, 7], [106, 100, 6], [12, 98, 5], [96, 4, 4], [24, 54, 4]] },
+  legendary: { glow: '#ffd23f', rays: 12, star: '#ffb703', halo: '#ffe38a', stars: [[10, 16, 8], [110, 26, 7], [106, 100, 6], [12, 98, 5], [96, 4, 4], [24, 54, 4]] },
+};
+// A creature can recolour its rarity's effects (c.aura), like the Frost Queen's icy glow and snowflakes.
+const auraOf = c => AURA[c.rarity] && { ...AURA[c.rarity], ...c.aura };
+
+/** A 6-armed snowflake, drawn with lines. */
+const snowflake = (x, y, r, color, twinkle = null) => {
+  const arms = [0, 60, 120].map(a => `<path d="M${-r} 0 H${r} M${r * 0.55} ${-r * 0.3} L${r * 0.75} 0 L${r * 0.55} ${r * 0.3} M${-r * 0.55} ${-r * 0.3} L${-r * 0.75} 0 L${-r * 0.55} ${r * 0.3}" transform="rotate(${a})"/>`).join('');
+  return `<g${twinkle === null ? '' : ` class="twinkle" style="animation-delay:${twinkle}s"`} transform="translate(${x} ${y})" stroke="${color}" stroke-width="${Math.max(1.5, r / 5)}" stroke-linecap="round" fill="none">${arms}</g>`;
 };
 
 function auraSvg(c) {
-  const a = AURA[c.rarity];
+  const a = auraOf(c);
   if (!a) return '';
   const rays = Array.from({ length: a.rays }, (_, i) => {
     const t = (i / a.rays) * 2 * Math.PI, d = 0.13, R = 66;
     const p = s => `${(60 + R * Math.cos(t + s)).toFixed(1)} ${(62 + R * Math.sin(t + s)).toFixed(1)}`;
     return `<path d="M60 62 L${p(-d)} L${p(d)}Z"/>`;
   }).join('');
-  const halo = c.rarity === 'legendary'
-    ? '<circle class="halo" cx="60" cy="62" r="55" fill="none" stroke="#ffe38a" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/>'
+  const halo = a.halo
+    ? `<circle class="halo" cx="60" cy="62" r="55" fill="none" stroke="${a.halo}" stroke-width="2.5" stroke-dasharray="3 7" stroke-linecap="round"/>`
     : '';
   return `<defs><radialGradient id="glow-${c.id}"><stop offset="0" stop-color="${a.glow}" stop-opacity=".85"/><stop offset=".7" stop-color="${a.glow}" stop-opacity=".25"/><stop offset="1" stop-color="${a.glow}" stop-opacity="0"/></radialGradient></defs>
     ${rays ? `<g class="rays" fill="${a.glow}" opacity=".35">${rays}</g>` : ''}
@@ -86,12 +99,14 @@ function bodyFill(c, defs) {
   return `url(#body-${c.id})`;
 }
 
-// Legendary pieces: feathered wings, a royal cape, a jewelled crown, a gem.
-const FEATHERS = (() => {
-  const side = '<ellipse cx="20" cy="36" rx="7" ry="19" transform="rotate(-18 20 36)"/><ellipse cx="14" cy="50" rx="8" ry="22" transform="rotate(-42 14 50)"/><ellipse cx="14" cy="66" rx="7" ry="19" transform="rotate(-68 14 66)"/>';
-  return `<defs><linearGradient id="feather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffd1ee"/></linearGradient></defs>
-    <g fill="url(#feather)" stroke="#ffc2e6" stroke-width="2"><g transform="translate(7 0)">${side}</g><g transform="translate(113 0) scale(-1 1)">${side}</g></g>`;
+// Legendary pieces. The Frost Queen: ice-crystal wings and an icicle tiara. The King: cape, jewelled crown, gem.
+const ICE = '<linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#7cc8f5"/></linearGradient>';
+const CRYSTAL_WINGS = (() => {
+  // Three wide ice shards fanning out from the back, top one tallest.
+  const side = '<path d="M38 40 L6 0 L16 30 L4 26 L26 62Z"/><path d="M30 60 L-4 50 L8 64 L-2 76 L28 74Z"/><path d="M30 80 L2 98 L30 90Z"/>';
+  return `<defs>${ICE}</defs><g fill="url(#ice)" stroke="#3f9fdc" stroke-width="2.5" stroke-linejoin="round"><g transform="translate(6 0)">${side}</g><g transform="translate(114 0) scale(-1 1)">${side}</g></g>`;
 })();
+const ICE_TIARA = '<path d="M36 26 L40 12 L46 22 L52 4 L58 18 L60 -4 L62 18 L68 4 L74 22 L80 12 L84 26Z" fill="url(#ice)" stroke="#7fc8f5" stroke-width="2" stroke-linejoin="round"/><path d="M57 12 L60 6 L63 12 L60 18Z" fill="#b388ff"/>';
 const CAPE = '<path d="M30 42 Q60 30 90 42 L106 112 Q60 122 14 112Z" fill="#d62839"/><path d="M14 112 Q60 122 106 112" stroke="#ffc83d" stroke-width="4" fill="none"/><path d="M30 42 Q60 30 90 42" stroke="#ffc83d" stroke-width="4" fill="none"/>';
 const ROYAL_CROWN = '<path d="M36 24 L40 0 L50 12 L60 -4 L70 12 L80 0 L84 24Z" fill="#ffc83d" stroke="#e09a00" stroke-width="2" stroke-linejoin="round"/><rect x="36" y="20" width="48" height="6" rx="3" fill="#e09a00"/><circle cx="60" cy="8" r="4" fill="#e63946"/><circle cx="46" cy="16" r="3" fill="#3a86ff"/><circle cx="74" cy="16" r="3" fill="#2a9d8f"/>';
 const GEM = '<path d="M60 80 L68 88 L60 98 L52 88Z" fill="#4cc9f0" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M57 86 L60 83 L63 86" stroke="#fff" stroke-width="1.5" fill="none" opacity=".8"/>';
@@ -104,20 +119,20 @@ export function creatureSvg(c, { angry = false, crown = c.crown } = {}) {
   const spots = c.spots
     ? `<circle cx="32" cy="80" r="6" fill="${dark}" opacity=".5"/><circle cx="90" cy="70" r="5" fill="${dark}" opacity=".5"/><circle cx="84" cy="94" r="4" fill="${dark}" opacity=".5"/>`
     : '';
-  const crownSvg = c.royal ? ROYAL_CROWN : crown
+  const crownSvg = c.tiara ? `<defs>${ICE}</defs>${ICE_TIARA}` : c.royal ? ROYAL_CROWN : crown
     ? '<path d="M40 22 L44 2 L54 14 L60 0 L66 14 L76 2 L80 22Z" fill="#ffc83d"/><circle cx="60" cy="10" r="3" fill="#ff5d5d"/>'
     : '';
   // A shine on rare and better: light catching the top of the head.
   const shine = c.rarity && c.rarity !== 'common' ? '<ellipse cx="44" cy="40" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-30 44 40)"/>' : '';
-  const aura = AURA[c.rarity];
-  const stars = (aura?.stars ?? []).map(([x, y, r], i) => star(x, y, r, aura.star, i * 0.3)).join('');
+  const aura = auraOf(c);
+  const stars = (aura?.stars ?? []).map(([x, y, r], i) => (aura.snow ? snowflake(x, y, r + 1, aura.star, i * 0.3) : star(x, y, r, aura.star, i * 0.3))).join('');
   const eyeY = c.body === 'tall' ? 50 : 56;
   return `<svg class="art creature ${c.rarity ?? ''}" viewBox="0 -6 120 126" role="img" aria-label="${c.name}">
     ${defs.length ? `<defs>${defs.join('')}</defs>` : ''}
     ${auraSvg(c)}
     <ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".08"/>
     ${c.cape ? CAPE : ''}
-    ${c.wings === 'feathers' ? FEATHERS : c.wings ? WINGS : ''}
+    ${c.wings === 'crystal' ? CRYSTAL_WINGS : c.wings ? WINGS : ''}
     ${topSvg(c.top, c.color)}
     <ellipse cx="22" cy="82" rx="9" ry="13" fill="${dark}" transform="rotate(25 22 82)"/>
     <ellipse cx="98" cy="82" rx="9" ry="13" fill="${dark}" transform="rotate(-25 98 82)"/>
@@ -126,9 +141,9 @@ export function creatureSvg(c, { angry = false, crown = c.crown } = {}) {
     <ellipse cx="60" cy="88" rx="24" ry="17" fill="${c.belly}" opacity=".9"/>
     ${spots}
     ${c.gem ? GEM : ''}
-    ${c.chestStar ? star(60, 90, 9, '#fff') : ''}
+    ${c.chest === 'snowflake' ? snowflake(60, 89, 10, '#6ec1f0') : ''}
     <ellipse cx="44" cy="110" rx="10" ry="6" fill="${dark}"/><ellipse cx="76" cy="110" rx="10" ry="6" fill="${dark}"/>
-    ${eyesSvg(c.eyes, eyeY, angry)}
+    ${eyesSvg(c.eyes, eyeY, angry, c.lashes)}
     ${mouthSvg(c.mouth, eyeY + 18)}
     <circle cx="30" cy="${eyeY + 14}" r="5" fill="#ff9aa2" opacity=".5"/><circle cx="90" cy="${eyeY + 14}" r="5" fill="#ff9aa2" opacity=".5"/>
     ${crownSvg}
@@ -149,8 +164,8 @@ export const CREATURES = [
   { id: 'bloop', name: 'Bloop', rarity: 'common', body: 'blob', color: '#7fd1ff', belly: '#e3f6ff', eyes: 2, top: 'none', mouth: 'smile', spots: false },
   { id: 'zibzab', name: 'Zibzab', rarity: 'rare', body: 'tall', color: '#b98cff', belly: '#efe4ff', eyes: 3, top: 'antenna', mouth: 'teeth', spots: false },
   { id: 'momo', name: 'Momo', rarity: 'common', body: 'round', color: '#ff9ec4', belly: '#ffe6f0', eyes: 2, top: 'tuft', mouth: 'o', spots: false },
-  { id: 'pip', name: 'Pip', rarity: 'common', body: 'pear', color: '#8fe08a', belly: '#e9fbe6', eyes: 1, top: 'leaf', mouth: 'smile', spots: false },
-  { id: 'glim', name: 'Glim', rarity: 'rare', body: 'round', color: '#ffd23f', belly: '#fff6cc', eyes: 1, top: 'antenna', mouth: 'tongue', spots: false },
+  { id: 'pip', name: 'Pip', rarity: 'common', body: 'pear', color: '#8fe08a', belly: '#e9fbe6', eyes: 2, top: 'leaf', mouth: 'smile', spots: false },
+  { id: 'glim', name: 'Glim', rarity: 'rare', body: 'round', color: '#ffd23f', belly: '#fff6cc', eyes: 2, top: 'antenna', mouth: 'tongue', spots: false },
   { id: 'toot', name: 'Toot', rarity: 'common', body: 'tall', color: '#ff8a5b', belly: '#ffe5d8', eyes: 2, top: 'horns', mouth: 'smile', spots: true },
   { id: 'fizz', name: 'Fizz', rarity: 'rare', body: 'blob', color: '#4ad8c7', belly: '#dcfaf6', eyes: 3, top: 'spikes', mouth: 'smile', spots: false },
   { id: 'nubby', name: 'Nubby', rarity: 'common', body: 'pear', color: '#c9a27e', belly: '#f6e8da', eyes: 2, top: 'horns', mouth: 'teeth', spots: false },
@@ -160,16 +175,18 @@ export const CREATURES = [
   { id: 'zoomer', name: 'Zoomer', rarity: 'rare', body: 'pear', color: '#ffb347', belly: '#fff0d9', eyes: 3, top: 'tuft', mouth: 'tongue', spots: false },
   { id: 'puddle', name: 'Puddle', rarity: 'common', body: 'blob', color: '#9fd8e8', belly: '#eefaff', eyes: 2, top: 'ears', mouth: 'o', spots: false },
   { id: 'tumble', name: 'Tumble', rarity: 'common', body: 'round', color: '#c3a6ff', belly: '#f2ebff', eyes: 2, top: 'ears', mouth: 'smile', spots: true },
-  { id: 'snork', name: 'Snork', rarity: 'common', body: 'pear', color: '#a8b84a', belly: '#f1f5d8', eyes: 1, top: 'tuft', mouth: 'tongue', spots: true },
+  { id: 'snork', name: 'Snork', rarity: 'common', body: 'pear', color: '#a8b84a', belly: '#f1f5d8', eyes: 2, top: 'tuft', mouth: 'tongue', spots: true },
   { id: 'bean', name: 'Bean', rarity: 'common', body: 'tall', color: '#b6e35a', belly: '#f3fbdf', eyes: 2, top: 'none', mouth: 'o', spots: false },
   { id: 'skippy', name: 'Skippy', rarity: 'rare', body: 'round', color: '#ff8f70', belly: '#ffe7df', eyes: 3, top: 'ears', mouth: 'teeth', spots: true },
   { id: 'mallow', name: 'Mallow', rarity: 'rare', body: 'blob', color: '#ffc2e2', belly: '#fff0f8', eyes: 2, top: 'tuft', mouth: 'smile', spots: false, wings: true },
   { id: 'zephyr', name: 'Zephyr', rarity: 'epic', body: 'tall', color: '#6fc3ff', belly: '#e6f5ff', eyes: 2, top: 'antenna', mouth: 'o', spots: false, wings: true },
   { id: 'ember', name: 'Ember', rarity: 'epic', body: 'round', color: '#ff5d4a', belly: '#ffe0d6', eyes: 2, top: 'flame', mouth: 'teeth', spots: false },
   { id: 'frost', name: 'Frost', rarity: 'epic', body: 'blob', color: '#bfe9ff', belly: '#ffffff', eyes: 3, top: 'spikes', mouth: 'smile', spots: false, wings: true },
-  { id: 'nova', name: 'Nova', rarity: 'epic', body: 'pear', color: '#8a6cff', belly: '#ece6ff', eyes: 1, top: 'unihorn', mouth: 'smile', spots: true },
-  { id: 'aurora', name: 'Aurora', rarity: 'legendary', body: 'round', color: '#d98cf0', belly: '#fff0fa', eyes: 2, top: 'unihorn', mouth: 'smile', spots: false,
-    wings: 'feathers', chestStar: true, gradient: ['#ffb3e0', '#c39bff', '#8fd8ff', '#9ef0c8'] },
+  { id: 'nova', name: 'Nova', rarity: 'epic', body: 'pear', color: '#8a6cff', belly: '#ece6ff', eyes: 3, top: 'unihorn', mouth: 'smile', spots: true },
+  // Aurora, the Frost Queen: icy body, crystal wings, icicle tiara, snowflakes instead of gold stars.
+  { id: 'aurora', name: 'Aurora', rarity: 'legendary', body: 'round', color: '#9cc9f0', belly: '#f4fbff', eyes: 2, top: 'none', mouth: 'smile', spots: false,
+    wings: 'crystal', tiara: true, chest: 'snowflake', lashes: true, gradient: ['#ffffff', '#d6f1ff', '#a8dcff', '#c9b8ff'],
+    aura: { glow: '#8fdcff', star: '#5fb8ec', halo: '#bfeaff', snow: true } },
   { id: 'goldie', name: 'King Goldie', rarity: 'legendary', body: 'tall', color: '#f2b62e', belly: '#fff6d6', eyes: 2, top: 'none', mouth: 'smile', spots: false,
     royal: true, cape: true, gem: true, gradient: ['#fff4b0', '#ffd23f', '#e8a200', '#ffd96b'] },
 ];
@@ -206,7 +223,7 @@ export function eggSvg(cracks, need) {
 
 export const BOSSES = {
   pre_count: { name: 'Count Grumble', color: '#ff7a59', body: 'round', eyes: 3, top: 'horns', mouth: 'teeth' },
-  pre_balloon: { name: 'Captain Pop', color: '#ff6fae', body: 'blob', eyes: 1, top: 'spikes', mouth: 'teeth' },
+  pre_balloon: { name: 'Captain Pop', color: '#ff6fae', body: 'blob', eyes: 2, top: 'spikes', mouth: 'teeth' },
   pre_add: { name: 'Sir Plus', color: '#55c271', body: 'tall', eyes: 2, top: 'horns', mouth: 'teeth' },
   pre_shapes: { name: 'Shapey Sue', color: '#f2b705', body: 'pear', eyes: 2, top: 'spikes', mouth: 'teeth' },
   y5_speed: { name: 'Turbo Tock', color: '#8a6cff', body: 'tall', eyes: 3, top: 'antenna', mouth: 'teeth' },
@@ -215,11 +232,11 @@ export const BOSSES = {
   y5_money: { name: 'Coin Crusher', color: '#2fb39a', body: 'pear', eyes: 3, top: 'horns', mouth: 'teeth' },
   pre_compare: { name: 'Greedy Gus', color: '#b06fe0', body: 'blob', eyes: 2, top: 'tuft', mouth: 'teeth' },
   pre_coins: { name: 'Sen Snatcher', color: '#e0a83a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
-  y5_time: { name: 'Tick Tyrant', color: '#d9534f', body: 'tall', eyes: 1, top: 'spikes', mouth: 'teeth' },
+  y5_time: { name: 'Tick Tyrant', color: '#d9534f', body: 'tall', eyes: 3, top: 'spikes', mouth: 'teeth' },
   y5_measure: { name: 'Mega Metre', color: '#4caf50', body: 'tall', eyes: 2, top: 'antenna', mouth: 'teeth' },
   pre_pattern: { name: 'Loco Loop', color: '#6cc04a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
   y5_data: { name: 'Graph Goblin', color: '#5b7cfa', body: 'blob', eyes: 3, top: 'tuft', mouth: 'teeth' },
-  y5_coords: { name: 'Captain Grid', color: '#8bbf3a', body: 'pear', eyes: 1, top: 'horns', mouth: 'teeth' },
+  y5_coords: { name: 'Captain Grid', color: '#8bbf3a', body: 'pear', eyes: 2, top: 'horns', mouth: 'teeth' },
   y5_space: { name: 'Block Boss', color: '#c45bd6', body: 'round', eyes: 3, top: 'spikes', mouth: 'teeth' },
 };
 
