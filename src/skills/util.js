@@ -12,6 +12,9 @@ export const shuffle = arr => {
 /** KSSR style number formatting with spaces: 1 000 000 */
 export const fmtNum = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 
+/** A Malay word after the English one: " (abad)". Read aloud skips <span lang="ms">. */
+export const malay = w => ` <span lang="ms">(${w})</span>`;
+
 /** Sen (integer) to ringgit text: 350 -> RM3.50 */
 export const rm = sen => `RM${(sen / 100).toFixed(2)}`;
 

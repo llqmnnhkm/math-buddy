@@ -1,7 +1,8 @@
-import { rand, pick, fmtNum, withDistractors, frac, fracWords } from './util.js';
+import { rand, pick, fmtNum, withDistractors, frac, fracWords, malay } from './util.js';
 
 // Measurement (KSSR Year 5, topic 5): length, mass and volume of liquid, changing units.
 const WORD = { km: 'kilometre', m: 'metre', cm: 'centimetre', mm: 'millimetre', kg: 'kilogram', g: 'gram', 'ℓ': 'litre', 'mℓ': 'millilitre' };
+const MS = { km: 'kilometer', m: 'meter', cm: 'sentimeter', mm: 'milimeter', kg: 'kilogram', g: 'gram', 'ℓ': 'liter', 'mℓ': 'mililiter' };
 const PAIRS = [['km', 'm', 1000], ['m', 'cm', 100], ['cm', 'mm', 10], ['kg', 'g', 1000], ['ℓ', 'mℓ', 1000]];
 const NAMES = ['Aiman', 'Mei Ling', 'Priya', 'Farah', 'Daniel', 'Siti', 'Arjun', 'Hana'];
 
@@ -48,7 +49,8 @@ export default {
       return ask(`Change <b>${x} ${big}</b> to ${small}.`, {
         answer: x * f,
         choices: choose(x * f, [x * f * 10, x * f / 10, x * 10, x * 100, x * 1000, x + f], small),
-        explanation: `${rule}, so ${x} ${big} is ${x} × ${fmtNum(f)} = ${fmtNum(x * f)} ${small}.`,
+        // The learning level names the units in Malay too: km (kilometer), cm (sentimeter).
+        explanation: `1 ${big}${malay(MS[big])} is ${fmtNum(f)} ${small}${malay(MS[small])}, so ${x} ${big} is ${x} × ${fmtNum(f)} = ${fmtNum(x * f)} ${small}.`,
       });
     }
 

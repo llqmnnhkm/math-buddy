@@ -1,4 +1,4 @@
-import { rand, pick, fmtNum, withDistractors, frac, fracWords } from './util.js';
+import { rand, pick, fmtNum, withDistractors, frac, fracWords, malay } from './util.js';
 
 // Time (KSSR Year 5, topic 4): years, decades and centuries.
 const UNITS = [
@@ -18,8 +18,8 @@ function timeline(lit) {
     ${blocks.join('')}<g font-size="11" font-weight="700" fill="#3d4650">${ticks.join('')}<text x="160" y="69" text-anchor="middle">years</text></g></svg>`;
 }
 // The Malay words, shown after the English one: "century (abad)". Read aloud skips them.
-const MS = { century: 'abad', decade: 'dekad' };
-const ms = w => (MS[w] ? ` <span lang="ms">(${MS[w]})</span>` : '');
+const MS = { century: 'abad', decade: 'dekad', year: 'tahun', month: 'bulan' };
+const ms = w => (MS[w] ? malay(MS[w]) : '');
 const CENTURY = `A century${ms('century')} is 100 years. Think of cents: 100 sen make RM1, and 100 years make 1 century.`;
 const DECADE = `A decade${ms('decade')} is 10 years. "Dec" means 10, like the 10 digits in decimals.`;
 const MEANING = [
