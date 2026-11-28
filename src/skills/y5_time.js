@@ -40,8 +40,6 @@ const MEANING = [
     explanation: why,
   })),
 ];
-// shortcut: the place in MEANING is kept per page load, not per child; fine while one child plays at a time.
-let nextMeaning = 0;
 
 export default {
   id: 'y5_time',
@@ -51,7 +49,8 @@ export default {
   icon: 'hourglass',
   hue: 50,
   gameType: 'choice',
-  generate(level) {
+  // st is this child's saved record for the island; st.learn is how far they are through the learning questions.
+  generate(level, st = {}) {
     if (level === 4) {
       // Years and months.
       const y = rand(2, 9);
@@ -102,7 +101,11 @@ export default {
       };
     }
     // Level 1: learn what a decade and a century mean, with the time line, in order.
-    if (level === 1) return MEANING[nextMeaning++ % MEANING.length]();
+    if (level === 1) {
+      const k = st.learn ?? 0;
+      st.learn = k + 1;
+      return MEANING[k % MEANING.length]();
+    }
     if (level === 2 && Math.random() < 0.5) {
       // One unit at a time: decades or centuries to years, and back.
       const u = pick(UNITS);

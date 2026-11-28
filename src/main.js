@@ -226,6 +226,9 @@ function comboTracker() {
 
 const bindQuit = () => { $('#quit').onclick = map; };
 
+// The child's own island record goes along, so an island can remember where a child is (Time Travel's learning questions).
+const nextQuestion = (skill, p) => { const st = db.skill(p, skill.id); return skill.generate(st.level, st); };
+
 function cheer(p) {
   const c = pick(CHEERS);
   mascotSay(c, 'happy');
@@ -250,7 +253,7 @@ function runChoice(skill, p) {
   const combo = comboTracker();
   const next = () => {
     if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
-    const q = skill.generate(db.skill(p, skill.id).level);
+    const q = nextQuestion(skill, p);
     let wrong = 0, done = false;
     show(`${progressBar(skill, i, total)}
     <div class="screen play">
@@ -303,7 +306,7 @@ function runBalloon(skill, p) {
   const combo = comboTracker();
   const next = () => {
     if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
-    const q = skill.generate(db.skill(p, skill.id).level);
+    const q = nextQuestion(skill, p);
     let wrong = 0, done = false;
     show(`${progressBar(skill, i, total)}
     <div class="screen play">
@@ -383,7 +386,7 @@ function runSpeed(skill, p) {
     });
   };
   const newQ = () => {
-    q = skill.generate(db.skill(p, skill.id).level);
+    q = nextQuestion(skill, p);
     qEl.innerHTML = columnForm(q.col, { interactive: true });
     boxes = answerBoxes(q.col);
     vals = [];

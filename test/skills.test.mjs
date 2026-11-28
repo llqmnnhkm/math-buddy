@@ -141,6 +141,16 @@ for (const s of SKILLS) {
   }
 }
 
+/* ---------- Time Travel's learning questions go in order, for each child ---------- */
+
+const timeTravel = SKILLS.find(s => s.id === 'y5_time');
+const [amy, ben] = [{}, {}];
+const first = timeTravel.generate(1, amy).prompt;
+timeTravel.generate(1, amy);
+assert.equal(timeTravel.generate(1, ben).prompt, first, 'a second child starts from the first learning question too');
+assert.notEqual(timeTravel.generate(1, amy).prompt, first, 'the first child carries on where they were');
+assert.equal(amy.learn, 3);
+
 /* ---------- Backup files ---------- */
 
 // A backup the app makes itself, from a player who has played, must restore.
