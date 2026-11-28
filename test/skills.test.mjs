@@ -27,7 +27,7 @@ const num = s => Number(s.replace(/ /g, ''));
 // Work the answer out again from the question itself, for the new islands.
 const expected = {
   y5_time(q) {
-    const p = q.prompt;
+    const p = q.prompt.replace(/ <span lang="ms">\(\w+\)<\/span>/g, ''); // without the Malay words
     let m;
     if ((m = p.match(/^What do we call (\d+) years\?/))) return { 100: 'century', 10: 'decade' }[m[1]];
     if (p === 'How many decades make 1 century?') return 10;
