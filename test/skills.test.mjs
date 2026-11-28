@@ -92,6 +92,23 @@ const expected = {
     if (p.includes('volume')) return l * w * h;
     throw new Error(`unknown Shape Builder question: ${p}`);
   },
+  y5_coords(q) {
+    const p = q.prompt;
+    const marks = Object.fromEntries([...(q.visual ?? '').matchAll(/data-at="(\d+),(\d+)" data-name="(\w)"/g)].map(m => [m[3], [Number(m[1]), Number(m[2])]]));
+    const count = c => (q.visual.match(new RegExp(`data-c="${c}"`, 'g')) ?? []).length;
+    let m;
+    if (p.startsWith('What are the coordinates')) return `(${marks.X[0]}, ${marks.X[1]})`;
+    if ((m = p.match(/^Which letter is at \((\d+), (\d+)\)/))) return Object.keys(marks).find(k => marks[k][0] === +m[1] && marks[k][1] === +m[2]);
+    if (p.startsWith('How many units')) {
+      const [a, b] = [marks.A, marks.B];
+      assert.ok(a[0] === b[0] || a[1] === b[1], 'A and B share a row or column');
+      return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
+    }
+    if (p.includes('red counters to blue')) return `${count('red')} : ${count('blue')}`;
+    if (p.includes('red counters to all')) return `${count('red')} : ${count('red') + count('blue')}`;
+    if ((m = p.match(/^(\d+) \w+ hold (\d+) \w+\. How many \w+ are in (\d+) \w+\?/))) return (m[2] / m[1]) * m[3];
+    throw new Error(`unknown Treasure Map question: ${p}`);
+  },
   y5_money(q) {
     const sen = s => Math.round(parseFloat(s) * 100);
     let m;
