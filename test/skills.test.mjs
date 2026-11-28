@@ -123,6 +123,20 @@ const expected = {
     if (p.startsWith('What is the difference between the most')) return Math.max(...vals) - Math.min(...vals);
     throw new Error(`unknown Chart Detective question: ${p}`);
   },
+  pre_pattern(q) {
+    const cars = [...q.visual.matchAll(/data-item="([^"]+)"/g)].map(m => m[1]);
+    const hole = cars.indexOf('?');
+    if (q.prompt.startsWith('What number')) {
+      const n = cars.filter(c => c !== '?').map(Number);
+      return n[3] + (n[1] - n[0]);
+    }
+    // The shortest repeat that fits every car we can see decides the missing one.
+    for (let p = 1; p < cars.length; p++) {
+      const fits = cars.every((c, i) => c === '?' || cars.every((d, j) => d === '?' || (i - j) % p || c === d));
+      if (fits) return cars.find((c, i) => c !== '?' && Math.abs(i - hole) % p === 0);
+    }
+    throw new Error(`no pattern in ${cars}`);
+  },
   y5_money(q) {
     const sen = s => Math.round(parseFloat(s) * 100);
     let m;

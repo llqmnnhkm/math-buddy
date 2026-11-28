@@ -30,7 +30,7 @@ const HAS = {
   star: 'has 5 points',
 };
 const COLORS = ['#ff6b6b', '#4d96ff', '#6bcb77', '#ffb703', '#c77dff', '#ff8fab'];
-const svg = (s, c, turn = 0) =>
+export const shapeSvg = (s, c, turn = 0) =>
   `<svg viewBox="0 0 100 100" class="shape" fill="${c}"${turn ? ` style="transform:rotate(${turn}deg)"` : ''}>${SHAPES[s]}</svg>`;
 
 export default {
@@ -55,7 +55,7 @@ export default {
       prompt: `Tap ${ask}!`,
       speak: `Tap ${ask.replace(/<\/?b>/g, '')}!`,
       answer: target,
-      choices: opts.map((s, i) => ({ html: svg(s, cols[i], turn()), value: s })),
+      choices: opts.map((s, i) => ({ html: shapeSvg(s, cols[i], turn()), value: s })),
       choiceClass: 'shapes',
       explanation: `A ${target} ${DESC[target]}`,
     };

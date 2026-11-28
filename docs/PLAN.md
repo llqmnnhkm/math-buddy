@@ -41,7 +41,7 @@ Parent corner (behind a maths gate) → progress per child, reset, delete
 | Adding and taking away within 10 (Add It Up) | ✅ Done |
 | Shapes: circle, square, triangle, rectangle (Shape Hunt) | ✅ Done |
 | Matching and sorting | Planned |
-| Patterns (Pattern Train) | Planned |
+| Patterns (Pattern Train) | ✅ Done |
 | More, less, same (More or Less) | ✅ Done |
 | Comparing length and weight | Planned |
 | Malaysian coins (Corner Shop) | ✅ Done |

@@ -9,7 +9,7 @@ const FILES = [
   './src/icons.js', './src/art.js', './src/creatures.js', './src/column.js', './src/skills/index.js', './src/skills/util.js',
   './src/skills/pre_count.js', './src/skills/pre_balloon.js', './src/skills/pre_add.js', './src/skills/pre_shapes.js',
   './src/skills/y5_speed.js', './src/skills/y5_fractions.js', './src/skills/y5_rounding.js', './src/skills/y5_money.js',
-  './src/skills/pre_compare.js', './src/skills/pre_coins.js', './src/skills/y5_time.js', './src/skills/y5_measure.js', './src/skills/y5_data.js', './src/skills/y5_coords.js', './src/skills/y5_space.js',
+  './src/skills/pre_compare.js', './src/skills/pre_coins.js', './src/skills/y5_time.js', './src/skills/y5_measure.js', './src/skills/pre_pattern.js', './src/skills/y5_data.js', './src/skills/y5_coords.js', './src/skills/y5_space.js',
 ];
 
 self.addEventListener('install', e => {
