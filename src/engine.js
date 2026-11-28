@@ -1,7 +1,7 @@
 // Adaptive difficulty, stars, streaks, stickers and badges.
 import { db, save } from './db.js';
 import { STICKER_IDS } from './art.js';
-import { CREATURES } from './creatures.js';
+import { CREATURES, RARITY } from './creatures.js';
 import { OUTFITS } from './fx.js';
 
 export const MAX_LEVEL = 6;
@@ -148,16 +148,22 @@ function crackEgg(p) {
 
 export const eggReady = p => p.egg.cracks >= p.egg.need;
 
+/** Pick a creature, rarer ones less often (RARITY weights). */
+function pickByRarity(list) {
+  let r = Math.random() * sum(list.map(c => RARITY[c.rarity].weight));
+  return list.find(c => (r -= RARITY[c.rarity].weight) < 0) ?? list.at(-1);
+}
+
 /** Hatch a creature the player does not have yet (bonus stars once all are collected). */
 export function hatchEgg(p) {
   if (!eggReady(p)) return null;
   const left = CREATURES.filter(c => !p.creatures.includes(c.id));
   let c, extraStars = 0;
   if (left.length) {
-    c = left[Math.floor(Math.random() * left.length)];
+    c = pickByRarity(left);
     p.creatures.push(c.id);
   } else {
-    c = CREATURES[Math.floor(Math.random() * CREATURES.length)];
+    c = pickByRarity(CREATURES);
     extraStars = 20;
     p.stars += extraStars;
     p.totalStars += extraStars;

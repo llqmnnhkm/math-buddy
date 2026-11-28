@@ -33,6 +33,9 @@ function topSvg(top, color) {
     case 'leaf': return `<path d="M60 22 Q58 8 64 2" stroke="#4fb35f" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M63 6 Q80 -2 86 10 Q72 16 63 6Z" fill="#6bcb77"/>`;
     case 'spikes': return `<path d="M34 34 L40 14 L50 26 L60 8 L70 26 L80 14 L86 34Z" fill="${dark}"/>`;
     case 'tuft': return `<path d="M52 24 Q50 8 58 4 Q60 14 62 4 Q70 8 68 24Z" fill="${dark}"/>`;
+    case 'ears': return `<path d="M30 46 L32 10 L58 28Z M90 46 L88 10 L62 28Z" fill="${color}"/><path d="M36 38 L37 20 L50 29Z M84 38 L83 20 L70 29Z" fill="#ffb3c7"/>`;
+    case 'unihorn': return `<path d="M53 26 L60 -6 L67 26Z" fill="#ffe08a"/><path d="M55 18 L65 14 M56 10 L63 7" stroke="#e0a400" stroke-width="2.5" stroke-linecap="round"/>`;
+    case 'flame': return `<path d="M60 28 C40 20 44 4 54 -4 C54 6 60 8 62 0 C76 8 80 22 60 28Z" fill="#ff7b2e"/><path d="M60 26 C52 22 54 12 58 8 C60 14 64 14 64 10 C70 16 68 24 60 26Z" fill="#ffd23f"/>`;
     default: return '';
   }
 }
@@ -46,8 +49,12 @@ function mouthSvg(kind, y) {
   }
 }
 
+const WINGS = '<path d="M26 66 Q-2 50 4 22 Q22 30 36 54Z M94 66 Q122 50 116 22 Q98 30 84 54Z" fill="#fff" stroke="#d6e6ff" stroke-width="3" stroke-linejoin="round"/>';
+const SPARKLES = [[10, 18, 7], [108, 30, 6], [104, 98, 5], [14, 96, 4]]
+  .map(([x, y, r]) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" fill="#ffc83d"/>`).join('');
+
 /** Build a creature from parts. */
-export function creatureSvg(c, { angry = false, crown = false } = {}) {
+export function creatureSvg(c, { angry = false, crown = c.crown } = {}) {
   const dark = shade(c.color, -35);
   const spots = c.spots
     ? `<circle cx="32" cy="80" r="6" fill="${dark}" opacity=".5"/><circle cx="90" cy="70" r="5" fill="${dark}" opacity=".5"/><circle cx="84" cy="94" r="4" fill="${dark}" opacity=".5"/>`
@@ -58,6 +65,8 @@ export function creatureSvg(c, { angry = false, crown = false } = {}) {
   const eyeY = c.body === 'tall' ? 50 : 56;
   return `<svg class="art creature" viewBox="0 -6 120 126" role="img" aria-label="${c.name}">
     <ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".08"/>
+    ${c.rarity === 'legendary' ? SPARKLES : ''}
+    ${c.wings ? WINGS : ''}
     ${topSvg(c.top, c.color)}
     <ellipse cx="22" cy="82" rx="9" ry="13" fill="${dark}" transform="rotate(25 22 82)"/>
     <ellipse cx="98" cy="82" rx="9" ry="13" fill="${dark}" transform="rotate(-25 98 82)"/>
@@ -72,28 +81,49 @@ export function creatureSvg(c, { angry = false, crown = false } = {}) {
   </svg>`;
 }
 
+/** How likely each kind is to hatch: a common one is 8 times as likely as a legendary one. */
+export const RARITY = {
+  common: { name: 'Common', weight: 8 },
+  rare: { name: 'Rare', weight: 4 },
+  epic: { name: 'Epic', weight: 2 },
+  legendary: { name: 'Legendary', weight: 1 },
+};
+
+// Ids are saved in each child's collection, so never rename or remove one.
 export const CREATURES = [
-  { id: 'bloop', name: 'Bloop', body: 'blob', color: '#7fd1ff', belly: '#e3f6ff', eyes: 2, top: 'none', mouth: 'smile', spots: false },
-  { id: 'zibzab', name: 'Zibzab', body: 'tall', color: '#b98cff', belly: '#efe4ff', eyes: 3, top: 'antenna', mouth: 'teeth', spots: false },
-  { id: 'momo', name: 'Momo', body: 'round', color: '#ff9ec4', belly: '#ffe6f0', eyes: 2, top: 'tuft', mouth: 'o', spots: false },
-  { id: 'pip', name: 'Pip', body: 'pear', color: '#8fe08a', belly: '#e9fbe6', eyes: 1, top: 'leaf', mouth: 'smile', spots: false },
-  { id: 'glim', name: 'Glim', body: 'round', color: '#ffd23f', belly: '#fff6cc', eyes: 1, top: 'antenna', mouth: 'tongue', spots: false },
-  { id: 'toot', name: 'Toot', body: 'tall', color: '#ff8a5b', belly: '#ffe5d8', eyes: 2, top: 'horns', mouth: 'smile', spots: true },
-  { id: 'fizz', name: 'Fizz', body: 'blob', color: '#4ad8c7', belly: '#dcfaf6', eyes: 3, top: 'spikes', mouth: 'smile', spots: false },
-  { id: 'nubby', name: 'Nubby', body: 'pear', color: '#c9a27e', belly: '#f6e8da', eyes: 2, top: 'horns', mouth: 'teeth', spots: false },
-  { id: 'wobbo', name: 'Wobbo', body: 'blob', color: '#6c8cff', belly: '#e2e8ff', eyes: 2, top: 'spikes', mouth: 'tongue', spots: true },
-  { id: 'sprig', name: 'Sprig', body: 'tall', color: '#5cc98a', belly: '#e0f7ea', eyes: 2, top: 'leaf', mouth: 'o', spots: false },
-  { id: 'dottie', name: 'Dottie', body: 'round', color: '#ff6b81', belly: '#ffe3e8', eyes: 2, top: 'none', mouth: 'smile', spots: true },
-  { id: 'zoomer', name: 'Zoomer', body: 'pear', color: '#ffb347', belly: '#fff0d9', eyes: 3, top: 'tuft', mouth: 'tongue', spots: false },
+  { id: 'bloop', name: 'Bloop', rarity: 'common', body: 'blob', color: '#7fd1ff', belly: '#e3f6ff', eyes: 2, top: 'none', mouth: 'smile', spots: false },
+  { id: 'zibzab', name: 'Zibzab', rarity: 'rare', body: 'tall', color: '#b98cff', belly: '#efe4ff', eyes: 3, top: 'antenna', mouth: 'teeth', spots: false },
+  { id: 'momo', name: 'Momo', rarity: 'common', body: 'round', color: '#ff9ec4', belly: '#ffe6f0', eyes: 2, top: 'tuft', mouth: 'o', spots: false },
+  { id: 'pip', name: 'Pip', rarity: 'common', body: 'pear', color: '#8fe08a', belly: '#e9fbe6', eyes: 1, top: 'leaf', mouth: 'smile', spots: false },
+  { id: 'glim', name: 'Glim', rarity: 'rare', body: 'round', color: '#ffd23f', belly: '#fff6cc', eyes: 1, top: 'antenna', mouth: 'tongue', spots: false },
+  { id: 'toot', name: 'Toot', rarity: 'common', body: 'tall', color: '#ff8a5b', belly: '#ffe5d8', eyes: 2, top: 'horns', mouth: 'smile', spots: true },
+  { id: 'fizz', name: 'Fizz', rarity: 'rare', body: 'blob', color: '#4ad8c7', belly: '#dcfaf6', eyes: 3, top: 'spikes', mouth: 'smile', spots: false },
+  { id: 'nubby', name: 'Nubby', rarity: 'common', body: 'pear', color: '#c9a27e', belly: '#f6e8da', eyes: 2, top: 'horns', mouth: 'teeth', spots: false },
+  { id: 'wobbo', name: 'Wobbo', rarity: 'common', body: 'blob', color: '#6c8cff', belly: '#e2e8ff', eyes: 2, top: 'spikes', mouth: 'tongue', spots: true },
+  { id: 'sprig', name: 'Sprig', rarity: 'common', body: 'tall', color: '#5cc98a', belly: '#e0f7ea', eyes: 2, top: 'leaf', mouth: 'o', spots: false },
+  { id: 'dottie', name: 'Dottie', rarity: 'common', body: 'round', color: '#ff6b81', belly: '#ffe3e8', eyes: 2, top: 'none', mouth: 'smile', spots: true },
+  { id: 'zoomer', name: 'Zoomer', rarity: 'rare', body: 'pear', color: '#ffb347', belly: '#fff0d9', eyes: 3, top: 'tuft', mouth: 'tongue', spots: false },
+  { id: 'puddle', name: 'Puddle', rarity: 'common', body: 'blob', color: '#9fd8e8', belly: '#eefaff', eyes: 2, top: 'ears', mouth: 'o', spots: false },
+  { id: 'tumble', name: 'Tumble', rarity: 'common', body: 'round', color: '#c3a6ff', belly: '#f2ebff', eyes: 2, top: 'ears', mouth: 'smile', spots: true },
+  { id: 'snork', name: 'Snork', rarity: 'common', body: 'pear', color: '#a8b84a', belly: '#f1f5d8', eyes: 1, top: 'tuft', mouth: 'tongue', spots: true },
+  { id: 'bean', name: 'Bean', rarity: 'common', body: 'tall', color: '#b6e35a', belly: '#f3fbdf', eyes: 2, top: 'none', mouth: 'o', spots: false },
+  { id: 'skippy', name: 'Skippy', rarity: 'rare', body: 'round', color: '#ff8f70', belly: '#ffe7df', eyes: 3, top: 'ears', mouth: 'teeth', spots: true },
+  { id: 'mallow', name: 'Mallow', rarity: 'rare', body: 'blob', color: '#ffc2e2', belly: '#fff0f8', eyes: 2, top: 'tuft', mouth: 'smile', spots: false, wings: true },
+  { id: 'zephyr', name: 'Zephyr', rarity: 'epic', body: 'tall', color: '#6fc3ff', belly: '#e6f5ff', eyes: 2, top: 'antenna', mouth: 'o', spots: false, wings: true },
+  { id: 'ember', name: 'Ember', rarity: 'epic', body: 'round', color: '#ff5d4a', belly: '#ffe0d6', eyes: 2, top: 'flame', mouth: 'teeth', spots: false },
+  { id: 'frost', name: 'Frost', rarity: 'epic', body: 'blob', color: '#bfe9ff', belly: '#ffffff', eyes: 3, top: 'spikes', mouth: 'smile', spots: false, wings: true },
+  { id: 'nova', name: 'Nova', rarity: 'epic', body: 'pear', color: '#8a6cff', belly: '#ece6ff', eyes: 1, top: 'unihorn', mouth: 'smile', spots: true },
+  { id: 'aurora', name: 'Aurora', rarity: 'legendary', body: 'round', color: '#ff9ad5', belly: '#fff0fa', eyes: 2, top: 'unihorn', mouth: 'o', spots: false, wings: true },
+  { id: 'goldie', name: 'King Goldie', rarity: 'legendary', body: 'tall', color: '#ffc83d', belly: '#fff6d6', eyes: 2, top: 'none', mouth: 'smile', spots: false, crown: true },
 ];
 
 export const creature = id => creatureSvg(CREATURES.find(c => c.id === id) || CREATURES[0]);
 
-/** Mystery silhouette for creatures not hatched yet. */
-export const silhouette = id => {
-  const c = CREATURES.find(x => x.id === id) || CREATURES[0];
-  return creatureSvg({ ...c, color: '#cfc9de', belly: '#cfc9de', spots: false }).replace('class="art creature"', 'class="art creature unknown"');
-};
+/** Not hatched yet: the same "?" egg for every creature, so its shape stays a surprise. */
+export const mystery = () => `<svg class="art creature unknown" viewBox="0 -6 120 126" role="img" aria-label="Not found yet">
+    <path d="M60 4C38 4 22 44 22 72c0 26 17 42 38 42s38-16 38-42C98 44 82 4 60 4z" fill="#e8e3f1"/>
+    <text x="60" y="88" text-anchor="middle" font-size="52" font-weight="900" fill="#b4aac8">?</text>
+  </svg>`;
 
 /* ---------- Eggs ---------- */
 

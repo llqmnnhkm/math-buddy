@@ -15,7 +15,7 @@ It is an offline first PWA with no login. Progress is saved on the device, and i
 * Adaptive levels (1 to 6) on every island: up after 4 of the last 5 correct, down after 2 wrong in a row
 * Read aloud for every question (Web Speech API), plus sound effects made with Web Audio (no audio files)
 * Stars, a sticker book, badges, a forgiving daily streak and confetti
-* **Mystery eggs:** every round cracks the egg; it hatches into one of 12 original creatures to collect
+* **Mystery eggs:** every round cracks the egg; it hatches into one of 24 original creatures to collect: common, rare, epic and legendary. Ones not found yet stay a mystery "?"
 * **Combo meter:** 3 right in a row turns on x2 (bonus stars); every 5 in a row Kiko dances
 * **Boss battles:** reach level 3 on an island to fight its boss (3 hearts, win a trophy and 15 stars)
 * **Kiko's Closet:** spend stars on hats, glasses, neckwear and backgrounds for Kiko

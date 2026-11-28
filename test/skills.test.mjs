@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { SKILLS, asChoice } from '../src/skills/index.js';
-import { BOSSES } from '../src/creatures.js';
+import { BOSSES, CREATURES, RARITY, mystery } from '../src/creatures.js';
 import { icon } from '../src/icons.js';
 import { db, readBackup } from '../src/db.js';
-import { streakNow, record, finishSession, MAX_LEVEL, mastery, toNextLevel, clearMistake } from '../src/engine.js';
+import { streakNow, record, finishSession, MAX_LEVEL, mastery, toNextLevel, clearMistake, hatchEgg } from '../src/engine.js';
 import { answerBoxes } from '../src/column.js';
 
 /* ---------- Every skill is wired up ---------- */
@@ -205,6 +205,28 @@ for (const s of SKILLS) {
     }
   }
 }
+
+/* ---------- Creatures: hidden until hatched, rarer ones hatch less often ---------- */
+
+assert.equal(new Set(CREATURES.map(c => c.id)).size, CREATURES.length, 'creature ids are unique');
+for (const c of CREATURES) assert.ok(RARITY[c.rarity], `${c.id}: rarity "${c.rarity}" is not in RARITY`);
+for (const c of CREATURES) assert.ok(!mystery().includes(c.color) && !mystery().includes(c.name), 'a creature not found yet shows nothing of itself');
+const hatchFirst = () => {
+  const egg = db.addProfile('Egg', 'cat');
+  egg.egg.cracks = egg.egg.need;
+  const c = hatchEgg(egg).creature;
+  db.deleteProfile(egg.id);
+  return c;
+};
+const firsts = {};
+for (let k = 0; k < 3000; k++) { const r = hatchFirst().rarity; firsts[r] = (firsts[r] || 0) + 1; }
+assert.ok(firsts.common > firsts.rare && firsts.rare > firsts.epic && firsts.epic > (firsts.legendary || 0), `rarer hatches less: ${JSON.stringify(firsts)}`);
+assert.ok((firsts.legendary || 0) < 0.05 * 3000, 'legendary is really rare');
+// Every egg is a new creature until the collection is complete.
+const collector = db.addProfile('Collector', 'cat');
+for (let k = 0; k < CREATURES.length; k++) { collector.egg.cracks = collector.egg.need; hatchEgg(collector); }
+assert.equal(new Set(collector.creatures).size, CREATURES.length, 'no repeats before the collection is full');
+db.deleteProfile(collector.id);
 
 /* ---------- Bosses and "Practise my mistakes" can ask any island, at any level ---------- */
 

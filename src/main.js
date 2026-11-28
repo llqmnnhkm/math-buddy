@@ -6,7 +6,7 @@ import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
   hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake,
 } from './engine.js';
-import { CREATURES, creature, silhouette, eggSvg, BOSSES, bossSvg } from './creatures.js';
+import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg } from './creatures.js';
 import { fmtNum, shuffle } from './skills/util.js';
 import { columnForm, answerBoxes, fillBoxes, readBoxes, startBox } from './column.js';
 import { icon } from './icons.js';
@@ -575,8 +575,11 @@ function hatchScreen() {
     if (taps < need) { mascotSay(taps === 1 ? 'Something is moving!' : 'Almost there!', 'happy'); return; }
     const out = hatchEgg(p);
     const c = out.creature;
+    const rare = c.rarity !== 'common';
+    const wow = { rare: 'Ooh, a rare one!', epic: 'Wow, an epic creature!', legendary: 'WOW! A legendary creature!' }[c.rarity];
     show(`<div class="screen center hatch">
-      <div class="hatched">${creature(c.id)}</div>
+      <div class="hatched ${c.rarity}">${creature(c.id)}</div>
+      <span class="rarity big ${c.rarity}">${RARITY[c.rarity].name}</span>
       <h1 class="title">Meet ${c.name}!</h1>
       <p class="big">${out.complete ? `You found every creature! +${out.extraStars} bonus stars.` : `${c.name} joined your collection.`}</p>
       <p class="muted">${p.creatures.length} of ${CREATURES.length} creatures found. A new egg is waiting!</p>
@@ -587,7 +590,8 @@ function hatchScreen() {
       </div>
     </div>`, p.mode);
     confetti();
-    speak(`Meet ${c.name}!`);
+    if (c.rarity === 'epic' || c.rarity === 'legendary') later(confetti, 700);
+    speak(rare ? `${wow} Meet ${c.name}!` : `Meet ${c.name}!`);
     $('#coll').onclick = stickerBook;
     $('#map').onclick = map;
   };
@@ -753,7 +757,8 @@ function stickerBook() {
     <div class="creature-grid">
       ${CREATURES.map(c => {
         const own = p.creatures.includes(c.id);
-        return `<div class="creature-card ${own ? 'own' : ''}">${own ? creature(c.id) : silhouette(c.id)}<b>${own ? c.name : '???'}</b></div>`;
+        // Only the rarity shows for one not found yet: never its shape or name.
+        return `<div class="creature-card ${c.rarity} ${own ? 'own' : ''}">${own ? creature(c.id) : mystery()}<b>${own ? c.name : '???'}</b><span class="rarity ${c.rarity}">${RARITY[c.rarity].name}</span></div>`;
       }).join('')}
     </div>
     <h2>Trophies <small>${Object.keys(p.trophies).length}/${Object.keys(BOSSES).length}</small></h2>
