@@ -44,6 +44,17 @@ export function withDistractors(ans, candidates, n = 4, key = x => String(x)) {
   return shuffle(out);
 }
 
+/** Decimals without float noise: 2.3500000001 -> "2.35". */
+export const dec = v => String(Number(v.toFixed(3)));
+
+/** 4 choices in one unit ("12 cm²"). Whole answers stay numbers; decimal answers are strings like "2.35". */
+export function unitChoices(ans, wrong, unit) {
+  const asText = typeof ans === 'string';
+  const opt = v => ({ html: `${asText ? v : fmtNum(v)} ${unit}`, value: v });
+  const cands = wrong.filter(x => x > 0 && (asText || Number.isInteger(x))).map(x => opt(asText ? dec(x) : x));
+  return withDistractors(opt(ans), cands, 4, x => String(x.value));
+}
+
 /** Fraction as stacked HTML, with a comparable value. */
 export const frac = (n, d) => ({
   html: `<span class="frac"><span>${n}</span><span>${d}</span></span>`,

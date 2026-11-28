@@ -72,6 +72,26 @@ const expected = {
     else throw new Error(`unknown Measure Up question: ${p}`);
     return Math.abs(valueOf(String(q.answer)) - v) < 1e-9 ? q.answer : `${v}`;
   },
+  y5_space(q) {
+    const p = q.prompt;
+    const aria = q.visual?.match(/aria-label="([^"]+)"/)?.[1] ?? '';
+    const ns = s => s.match(/\d+/g).map(Number);
+    let m;
+    if ((m = p.match(/area of (\d+) cm². It is (\d+) cm wide/))) return m[1] / m[2];
+    if ((m = p.match(/perimeter of (\d+) cm. It is (\d+) cm long/))) return m[1] / 2 - m[2];
+    if ((m = p.match(/volume of (\d+) cm³. Its base is (\d+) cm by (\d+) cm/))) return m[1] / (m[2] * m[3]);
+    if (aria.startsWith('An L shape')) {
+      const [sides, whole] = aria.split('. ');
+      const [W, H, a, b] = ns(whole);
+      return p.includes('perimeter') ? ns(sides).reduce((x, y) => x + y, 0) : W * H - a * b;
+    }
+    const d = ns(aria);
+    const [l, w, h] = d.length === 1 ? [d[0], d[0], d[0]] : d; // a square or cube gives one size
+    if (p.includes('perimeter')) return 2 * (l + w);
+    if (p.includes('area')) return l * w;
+    if (p.includes('volume')) return l * w * h;
+    throw new Error(`unknown Shape Builder question: ${p}`);
+  },
   y5_money(q) {
     const sen = s => Math.round(parseFloat(s) * 100);
     let m;

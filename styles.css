@@ -203,6 +203,7 @@ input:focus { border-color: var(--accent); }
 .coins { display: flex; align-items: flex-end; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .coin { width: 76px; height: 76px; }
 .timeline { width: min(100%, 440px); height: auto; }
+.figure { width: min(100%, 380px); height: auto; }
 [lang="ms"] { font-style: italic; }
 .choices.shapes .coin { width: 96px; height: 96px; }
 .choices.coinsets .choice { min-height: 96px; padding: 10px 6px; }

@@ -1,4 +1,4 @@
-import { rand, pick, fmtNum, withDistractors, frac, fracWords, malay } from './util.js';
+import { rand, pick, fmtNum, frac, fracWords, malay, dec, unitChoices } from './util.js';
 
 // Measurement (KSSR Year 5, topic 5): length, mass and volume of liquid, changing units.
 const WORD = { km: 'kilometre', m: 'metre', cm: 'centimetre', mm: 'millimetre', kg: 'kilogram', g: 'gram', 'ℓ': 'litre', 'mℓ': 'millilitre' };
@@ -8,17 +8,7 @@ const NAMES = ['Aiman', 'Mei Ling', 'Priya', 'Farah', 'Daniel', 'Siti', 'Arjun',
 
 // Read aloud with whole words: "2 kg" -> "2 kilograms", "1 m" -> "1 metre". Litres use the textbook ℓ.
 const say = text => text.replace(/<[^>]+>/g, '').replace(/(\b1 )?(?<![\wℓ])(km|kg|mℓ|mm|cm|ℓ|m|g)(?![\wℓ])/g, (_, one, u) => (one ? `${one}${WORD[u]}` : `${WORD[u]}s`));
-// Decimals without float noise: 2.3500000001 -> "2.35".
-const dec = v => String(Number(v.toFixed(3)));
-const show = v => (Number.isInteger(v) ? fmtNum(v) : dec(v));
-
-/** Choices in one unit. Whole answers stay numbers; decimal levels use strings like "2.35". */
-function choose(ans, wrong, unit) {
-  const asText = typeof ans === 'string';
-  const opt = v => ({ html: `${asText ? v : fmtNum(v)} ${unit}`, value: v });
-  const cands = wrong.filter(x => x > 0 && (asText || Number.isInteger(x))).map(x => opt(asText ? dec(x) : x));
-  return withDistractors(opt(ans), cands, 4, x => String(x.value));
-}
+const choose = unitChoices;
 
 const ask = (prompt, rest) => ({ prompt, speak: say(prompt), ...rest });
 
