@@ -96,7 +96,7 @@ Then import it in `src/skills/index.js`, give it a boss in `BOSSES` in `src/crea
 
 ## Cloud sync (Firebase)
 
-Optional. In the Parent corner a parent taps **Sign in with Google**; every player then saves to Firestore at `families/{uid}` a few seconds after each change, and any device signed in to the same account gets the same players. Each player carries an `updated` time, and a sync keeps the newer copy of each player; deleted players stay deleted.
+Optional. In the Parent corner a parent signs in with an email and password, or with Google; every player then saves to Firestore at `families/{uid}` a few seconds after each change, and any device signed in to the same account gets the same players. Each player carries an `updated` time, and a sync keeps the newer copy of each player; deleted players stay deleted.
 
 Firebase setup (project `mathbuddy-5cbc9`, settings in `src/firebase-config.js`):
 

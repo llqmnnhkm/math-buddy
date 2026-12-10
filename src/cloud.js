@@ -1,4 +1,4 @@
-// Optional cloud sync with Firebase. A parent signs in with Google; every player's progress is
+// Optional cloud sync with Firebase. A parent signs in with Google or with an email and password; every player's progress is
 // kept in Firestore at families/{uid} and merged player by player with each device.
 // Firebase is bundled in src/vendor/firebase.js and only loaded once sync is used.
 import { FIREBASE_CONFIG } from './firebase-config.js';
@@ -25,6 +25,11 @@ const remember = on => { try { on ? localStorage.setItem(SIGNED_IN_KEY, 'on') : 
 function explain(err, what = 'Sync') {
   const code = err?.code || '';
   if (code.includes('popup-closed') || code.includes('cancelled-popup')) return 'Sign in was cancelled.';
+  if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'That email and password don\'t match an account. Check them, or tap Create account if this is your first time.';
+  if (code.includes('email-already-in-use')) return 'An account with this email already exists. Tap Sign in instead.';
+  if (code.includes('invalid-email') || code.includes('missing-email')) return 'Please type a full email address, like name@example.com.';
+  if (code.includes('weak-password') || code.includes('missing-password')) return 'Choose a password with at least 6 characters.';
+  if (code.includes('too-many-requests')) return 'Too many tries. Wait a few minutes, then try again.';
   if (code.includes('unauthorized-domain')) return 'This website is not allowed to sign in yet. In Firebase, add it under Authentication, Settings, Authorized domains.';
   if (code.includes('operation-not-allowed')) return 'Google sign in is not turned on yet. In Firebase, enable it under Authentication, Sign-in method.';
   if (code.includes('permission-denied')) return 'The cloud database refused the save. Check the Firestore rules in Firebase.';
@@ -85,6 +90,32 @@ export async function signIn() {
     }
   } catch (err) {
     set({ state: 'error', msg: explain(err, 'Sign in') });
+  }
+}
+
+/** Sign in, or make a new account, with an email address and password. */
+export async function signInEmail(email, password, create = false) {
+  set({ state: 'working', msg: create ? 'Creating your account…' : 'Signing in…' });
+  try {
+    await load();
+    const go = create ? fb.createUserWithEmailAndPassword : fb.signInWithEmailAndPassword;
+    await go(auth, email.trim(), password);
+    set({ msg: '' });
+  } catch (err) {
+    set({ state: 'error', msg: explain(err, create ? 'Creating the account' : 'Sign in') });
+  }
+}
+
+/** Email a link to choose a new password. */
+export async function resetPassword(email) {
+  if (!email.trim()) { set({ state: 'error', msg: 'Type your email address first, then tap Forgot password.' }); return; }
+  set({ state: 'working', msg: 'Sending…' });
+  try {
+    await load();
+    await fb.sendPasswordResetEmail(auth, email.trim());
+    set({ state: 'off', msg: `If an account exists for ${email.trim()}, an email to reset the password is on its way. Check the spam folder too.` });
+  } catch (err) {
+    set({ state: 'error', msg: explain(err, 'Sending the email') });
   }
 }
 

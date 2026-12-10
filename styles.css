@@ -454,6 +454,14 @@ h2 small { color: var(--muted); font-size: 0.9rem; }
 @keyframes chomp { 0%, 100% { transform: scaleY(1); } 25% { transform: scaleY(0.15); } 50% { transform: scaleY(0.9); } 75% { transform: scaleY(0.2); } }
 @keyframes wobble2 { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
 
+/* ---------- Cloud sync sign in ---------- */
+.cloud-form { max-width: 420px; }
+.cloud-form input { font-size: 1.05rem; padding: 10px 14px; }
+.cloud-form .row { justify-content: flex-start; margin-top: 12px; }
+.cloud-form .link { margin: 8px 0 0; display: inline-block; }
+.or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 800; margin: 14px 0 4px; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 2px solid #eee9f5; }
+
 /* ---------- Confirm dialog ---------- */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;

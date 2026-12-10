@@ -1,5 +1,5 @@
 import { db, save, upgradeProfile, readBackup } from './db.js';
-import { initCloud, signIn, signOutCloud, syncNow, cloudStatus, onCloudStatus } from './cloud.js';
+import { initCloud, signIn, signInEmail, resetPassword, signOutCloud, syncNow, cloudStatus, onCloudStatus } from './cloud.js';
 import { speak, sfx, setSound, soundOn, stopSpeech } from './audio.js';
 import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS } from './fx.js';
 import { skillsFor, getSkill, asChoice } from './skills/index.js';
@@ -1020,21 +1020,46 @@ function renderCloud() {
   if (!box) return;
   const c = cloudStatus();
   const when = c.last ? new Date(c.last).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' }) : null;
+  // Keep what the parent typed when the card redraws (for example while signing in).
+  const typedEmail = box.querySelector('#cEmail')?.value ?? '';
+  const typedPass = box.querySelector('#cPass')?.value ?? '';
+  const busy = c.state === 'working' ? 'disabled' : '';
   box.innerHTML = c.signedIn
     ? `<h2>${icon('check-fill')} Cloud sync is on</h2>
-      <p class="summary">Signed in as <b>${esc(c.email || 'Google account')}</b>. Progress saves to the cloud a few seconds after each change, and every device signed in to this account shares the same players.</p>
+      <p class="summary">Signed in as <b>${esc(c.email || 'your account')}</b>. Progress saves to the cloud a few seconds after each change, and every device signed in to this account shares the same players.</p>
       <p class="muted" role="status">${c.state === 'working' ? 'Syncing…' : c.state === 'error' ? esc(c.msg) : when ? `Last synced at ${when}.` : ''}</p>
       <div class="row">
-        <button class="btn small" id="syncNow" ${c.state === 'working' ? 'disabled' : ''}>${icon('arrow-counter-clockwise')} Sync now</button>
+        <button class="btn small" id="syncNow" ${busy}>${icon('arrow-counter-clockwise')} Sync now</button>
         <button class="btn small alt" id="signOut">Sign out</button>
       </div>`
     : `<h2>Cloud sync</h2>
-      <p class="summary">Sign in with Google to save progress online and use the same players on other phones and tablets. Sign in with the same account on each device.</p>
+      <p class="summary">Sign in to save progress online and use the same players on other phones and tablets. Use the same sign in on each device.</p>
+      <form class="cloud-form" id="cForm" autocomplete="on">
+        <label class="label" for="cEmail">Email</label>
+        <input id="cEmail" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com">
+        <label class="label" for="cPass">Password</label>
+        <input id="cPass" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+        <div class="row">
+          <button class="btn small" type="submit" ${busy}>Sign in</button>
+          <button class="btn small alt" type="button" id="cCreate" ${busy}>Create account</button>
+        </div>
+        <button class="link" type="button" id="cForgot">Forgot password?</button>
+      </form>
       ${c.msg ? `<p class="muted" role="status">${esc(c.msg)}</p>` : ''}
-      <div class="row"><button class="btn small" id="signIn" ${c.state === 'working' ? 'disabled' : ''}>Sign in with Google</button></div>`;
+      <div class="or"><span>or</span></div>
+      <div class="row"><button class="btn small alt" id="signIn" ${busy}>Sign in with Google</button></div>`;
   box.querySelector('#syncNow')?.addEventListener('click', () => syncNow());
   box.querySelector('#signOut')?.addEventListener('click', () => signOutCloud());
   box.querySelector('#signIn')?.addEventListener('click', () => signIn());
+  const form = box.querySelector('#cForm');
+  if (form) {
+    const email = box.querySelector('#cEmail'), pass = box.querySelector('#cPass');
+    email.value = typedEmail;
+    pass.value = typedPass;
+    form.onsubmit = e => { e.preventDefault(); signInEmail(email.value, pass.value); };
+    box.querySelector('#cCreate').onclick = () => { pass.autocomplete = 'new-password'; signInEmail(email.value, pass.value, true); };
+    box.querySelector('#cForgot').onclick = () => resetPassword(email.value);
+  }
 }
 
 function parent() {
