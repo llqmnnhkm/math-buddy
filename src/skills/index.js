@@ -17,9 +17,10 @@ import y5Space from './y5_space.js';
 import y5Coords from './y5_coords.js';
 import y5Data from './y5_data.js';
 import prePattern from './pre_pattern.js';
+import preFeed from './pre_feed.js';
 
 export const SKILLS = [
-  preCount, preBalloon, preAdd, preShapes, preCompare, preCoins, prePattern,
+  preCount, preBalloon, preAdd, preShapes, preCompare, preCoins, prePattern, preFeed,
   y5Speed, y5Rounding, y5Fractions, y5Money, y5Time, y5Measure, y5Space, y5Coords, y5Data,
 ];
 export const skillsFor = mode => SKILLS.filter(s => s.mode === mode);

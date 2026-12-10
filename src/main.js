@@ -6,11 +6,11 @@ import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
   hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake,
 } from './engine.js';
-import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg } from './creatures.js';
+import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg } from './creatures.js';
 import { fmtNum, shuffle } from './skills/util.js';
 import { columnForm, answerBoxes, fillBoxes, readBoxes, startBox } from './column.js';
 import { icon } from './icons.js';
-import { animal, ANIMAL_IDS, sticker } from './art.js';
+import { animal, ANIMAL_IDS, sticker, item, tenFrames, COUNTER_RED, COUNTER_BLUE } from './art.js';
 
 const app = document.getElementById('app');
 const $ = s => app.querySelector(s);
@@ -191,7 +191,7 @@ function play(id) {
   const p = db.current();
   gen++;
   playing = true;
-  ({ choice: runChoice, balloon: runBalloon, speed: runSpeed })[skill.gameType](skill, p);
+  ({ choice: runChoice, balloon: runBalloon, speed: runSpeed, feed: runFeed })[skill.gameType](skill, p);
 }
 
 /* ---------- Practise my mistakes ---------- */
@@ -380,6 +380,159 @@ function runBalloon(skill, p) {
   };
   next();
 }
+
+// Feed the Monster: drag or tap snacks into Munchy's mouth, then tap Done.
+function runFeed(skill, p) {
+  const total = 5;
+  let i = 0, first = 0;
+  const combo = comboTracker();
+  const next = () => {
+    if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
+    const q = nextQuestion(skill, p);
+    const f = q.feed;
+    const eaten = []; // plate positions, in the order eaten
+    let wrong = 0, done = false;
+    show(`${progressBar(skill, i, total)}
+    <div class="screen play feed">
+      ${mascot(f.prompt, 'small')}
+      <div class="feed-stage">
+        <div class="munchy" id="munchy">${munchySvg()}</div>
+        ${f.tummy ? '<div class="tummy"><small>In tummy</small><div id="tummy"></div></div>' : ''}
+      </div>
+      <div class="plate" id="plate">
+        ${f.plate.map((id, k) => `<button class="food" data-k="${k}" data-id="${id}" aria-label="${id}">${item(id)}</button>`).join('')}
+      </div>
+      <div class="feed-actions">
+        <button class="btn alt small" id="undo" disabled>${icon('arrow-counter-clockwise')} Take one back</button>
+        <button class="btn" id="done" disabled>${icon('check-fill')} Done!</button>
+      </div>
+      <div class="hint" id="hint" hidden></div>
+    </div>`, p.mode, true);
+    bindQuit();
+    combo.render();
+    speak(f.speak);
+
+    const monster = $('#munchy');
+    const foods = $$('.food');
+    const updateTummy = () => {
+      const t = $('#tummy');
+      if (t) t.innerHTML = tenFrames([{ n: f.already, color: COUNTER_BLUE }, { n: eaten.length, color: COUNTER_RED }]);
+      $('#undo').disabled = !eaten.length || done;
+      $('#done').disabled = !eaten.length || done;
+      $('#done').classList.toggle('pulse', eaten.length > 0 && !done);
+    };
+    const mood = cls => { monster.classList.remove('chomp', 'happy', 'full'); void monster.offsetWidth; if (cls) monster.classList.add(cls); };
+
+    // A copy of the snack flies into the mouth, then Munchy chews.
+    const feed = (btn, from) => {
+      if (done || btn.classList.contains('eaten')) return;
+      const r = btn.getBoundingClientRect();
+      const m = monster.getBoundingClientRect();
+      const fly = document.createElement('div');
+      fly.className = 'food-fly';
+      fly.innerHTML = item(btn.dataset.id);
+      const sx = from ? from.x - r.width / 2 : r.left, sy = from ? from.y - r.height / 2 : r.top;
+      Object.assign(fly.style, { left: `${sx}px`, top: `${sy}px`, width: `${r.width}px`, height: `${r.height}px` });
+      document.body.appendChild(fly);
+      requestAnimationFrame(() => {
+        fly.style.transform = `translate(${m.left + m.width / 2 - sx - r.width / 2}px, ${m.top + m.height * 0.6 - sy - r.height / 2}px) scale(.35)`;
+        fly.style.opacity = '0.2';
+      });
+      later(() => fly.remove(), 450);
+      btn.classList.add('eaten');
+      eaten.push(+btn.dataset.k);
+      later(() => { mood('chomp'); sfx('chomp'); }, 300);
+      if (f.count) speak(String(f.already + eaten.length));
+      $('#hint').hidden = true;
+      updateTummy();
+    };
+
+    // Drag a snack onto Munchy, or just tap it.
+    const overMonster = (x, y) => {
+      const m = monster.getBoundingClientRect();
+      return x > m.left - 30 && x < m.right + 30 && y > m.top - 30 && y < m.bottom + 30;
+    };
+    foods.forEach(btn => {
+      let drag = null;
+      btn.onpointerdown = e => {
+        if (done || btn.classList.contains('eaten')) return;
+        e.preventDefault();
+        btn.setPointerCapture(e.pointerId);
+        drag = { x: e.clientX, y: e.clientY, ghost: null };
+      };
+      btn.onpointermove = e => {
+        if (!drag) return;
+        if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
+          drag.ghost = document.createElement('div');
+          drag.ghost.className = 'food-ghost';
+          drag.ghost.innerHTML = item(btn.dataset.id);
+          document.body.appendChild(drag.ghost);
+          btn.classList.add('lifted');
+          monster.classList.add('open-wide');
+        }
+        if (drag.ghost) Object.assign(drag.ghost.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
+      };
+      const end = e => {
+        if (!drag) return;
+        const d = drag;
+        drag = null;
+        btn.classList.remove('lifted');
+        monster.classList.remove('open-wide');
+        if (!d.ghost) { if (e.type === 'pointerup') feed(btn); return; }
+        d.ghost.remove();
+        if (e.type === 'pointerup' && overMonster(e.clientX, e.clientY)) feed(btn, { x: e.clientX, y: e.clientY });
+      };
+      btn.onpointerup = end;
+      btn.onpointercancel = end;
+    });
+
+    $('#undo').onclick = () => {
+      if (done || !eaten.length) return;
+      foods[eaten.pop()].classList.remove('eaten');
+      sfx('tap');
+      if (f.count) speak(String(f.already + eaten.length));
+      updateTummy();
+    };
+
+    $('#done').onclick = () => {
+      if (done || !eaten.length) return;
+      const got = {};
+      eaten.forEach(k => { const id = f.plate[k]; got[id] = (got[id] || 0) + 1; });
+      const ids = [...new Set([...Object.keys(f.targets), ...Object.keys(got)])];
+      const off = ids.filter(id => (got[id] || 0) !== (f.targets[id] || 0));
+      if (!off.length) {
+        done = true;
+        updateTummy();
+        mood('happy');
+        sfx('right');
+        if (!wrong) first++;
+        const change = record(p, skill.id, !wrong);
+        mascotSay(`Yum! ${pick(['Munchy is happy!', 'Thank you!', 'So tasty!', 'Perfect!'])}`, 'happy');
+        if (p.mode === 'pre') speak('Yum yum! Thank you!');
+        levelNote(p, change);
+        combo.hit(!wrong);
+        i++;
+        later(next, 1700);
+        return;
+      }
+      wrong++;
+      if (wrong === 1) combo.hit(false);
+      sfx('wrong');
+      const id = off[0];
+      const want = f.targets[id] || 0, have = got[id] || 0;
+      const what = Object.keys(f.targets).length > 1 ? ` ${word2(id)}` : '';
+      let msg;
+      if (have > want) { mood('full'); msg = `Too many${what}! Munchy wanted ${want}. Take ${have - want} back.`; }
+      else { mood(''); msg = `Munchy is still hungry! He wants ${want}${what}.`; }
+      mascotSay(msg, 'oops');
+      speak(msg);
+      if (wrong >= 2) showHint(f);
+    };
+    updateTummy();
+  };
+  next();
+}
+const word2 = id => ({ cookie: 'cookies', apple: 'apples', fish: 'fish' }[id] || id);
 
 // Speed Round: as many answers as possible in 60 seconds.
 function runSpeed(skill, p) {

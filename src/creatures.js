@@ -234,6 +234,7 @@ export const BOSSES = {
   pre_coins: { name: 'Sen Snatcher', color: '#e0a83a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
   y5_time: { name: 'Tick Tyrant', color: '#d9534f', body: 'tall', eyes: 3, top: 'spikes', mouth: 'teeth' },
   y5_measure: { name: 'Mega Metre', color: '#4caf50', body: 'tall', eyes: 2, top: 'antenna', mouth: 'teeth' },
+  pre_feed: { name: 'Grumble Gobbler', color: '#9b6bff', body: 'blob', eyes: 2, top: 'horns', mouth: 'teeth' },
   pre_pattern: { name: 'Loco Loop', color: '#6cc04a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
   y5_data: { name: 'Graph Goblin', color: '#5b7cfa', body: 'blob', eyes: 3, top: 'tuft', mouth: 'teeth' },
   y5_coords: { name: 'Captain Grid', color: '#8bbf3a', body: 'pear', eyes: 2, top: 'horns', mouth: 'teeth' },
@@ -244,3 +245,32 @@ export const bossSvg = skillId => {
   const b = BOSSES[skillId];
   return creatureSvg({ ...b, id: skillId, belly: shade(b.color, 60), spots: true }, { angry: true, crown: true });
 };
+
+/* ---------- Munchy, the monster in Feed the Monster ---------- */
+// The mouth and the two kinds of eyes are separate groups, so CSS can chew, smile and blink.
+export function munchySvg() {
+  return `<svg class="art munchy-svg" viewBox="0 0 200 200" role="img" aria-label="Munchy the monster">
+    <ellipse cx="100" cy="190" rx="62" ry="7" fill="#000" opacity=".08"/>
+    <path d="M58 42 L50 12 L74 32Z M142 42 L150 12 L126 32Z" fill="#fff3d6"/>
+    <ellipse cx="70" cy="184" rx="20" ry="9" fill="#3f9e63"/><ellipse cx="130" cy="184" rx="20" ry="9" fill="#3f9e63"/>
+    <ellipse cx="24" cy="120" rx="13" ry="22" fill="#3f9e63" transform="rotate(25 24 120)"/>
+    <ellipse cx="176" cy="120" rx="13" ry="22" fill="#3f9e63" transform="rotate(-25 176 120)"/>
+    <circle cx="100" cy="108" r="78" fill="#5cc982"/>
+    <circle cx="44" cy="132" r="7" fill="#3f9e63" opacity=".5"/><circle cx="160" cy="92" r="6" fill="#3f9e63" opacity=".5"/>
+    <g class="eyes-open">
+      <circle cx="72" cy="64" r="17" fill="#fff"/><circle cx="128" cy="64" r="17" fill="#fff"/>
+      <circle cx="74" cy="70" r="8" fill="#2d2a32"/><circle cx="126" cy="70" r="8" fill="#2d2a32"/>
+      <circle cx="77" cy="67" r="3" fill="#fff"/><circle cx="129" cy="67" r="3" fill="#fff"/>
+    </g>
+    <g class="eyes-happy">
+      <path d="M58 68 Q72 52 86 68 M114 68 Q128 52 142 68" stroke="#2d2a32" stroke-width="6" fill="none" stroke-linecap="round"/>
+    </g>
+    <circle cx="48" cy="96" r="9" fill="#ff9aa2" opacity=".55"/><circle cx="152" cy="96" r="9" fill="#ff9aa2" opacity=".55"/>
+    <g class="mouth">
+      <ellipse cx="100" cy="122" rx="48" ry="34" fill="#7a1f3d"/>
+      <path d="M62 102 L72 116 L82 100 L92 115 L100 98 L108 115 L118 100 L128 116 L138 102 Q100 88 62 102Z" fill="#fff"/>
+      <ellipse cx="100" cy="142" rx="24" ry="11" fill="#ff7a9c"/>
+    </g>
+    <path class="mouth-shut" d="M62 120 Q100 146 138 120" stroke="#2d2a32" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}

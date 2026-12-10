@@ -60,6 +60,7 @@ export function sfx(kind) {
     switch (kind) {
       case 'right': tone(660, t, 0.12); tone(880, t + 0.1, 0.2); break;
       case 'wrong': tone(240, t, 0.18, 'triangle', 0.14); tone(200, t + 0.12, 0.2, 'triangle', 0.12); break;
+      case 'chomp': tone(220, t, 0.06, 'square', 0.09); tone(160, t + 0.1, 0.06, 'square', 0.09); tone(240, t + 0.2, 0.05, 'square', 0.07); break;
       case 'pop': tone(950, t, 0.05, 'square', 0.08); tone(320, t + 0.03, 0.1, 'square', 0.06); break;
       case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * 0.12, 0.22)); break;
       case 'tap': tone(520, t, 0.05, 'sine', 0.07); break;

@@ -422,6 +422,38 @@ h2 small { color: var(--muted); font-size: 0.9rem; }
 .trophy-card small { color: var(--muted); font-weight: 700; }
 .trophy-card.own { background: var(--card); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08); }
 
+/* ---------- Feed the Monster ---------- */
+.feed-stage { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 10px; flex-wrap: wrap; }
+.munchy { width: 190px; touch-action: none; }
+.munchy .eyes-happy, .munchy .mouth-shut { display: none; }
+.munchy.happy .eyes-open { display: none; }
+.munchy.happy .eyes-happy { display: inline; }
+.munchy.happy { animation: dance 0.9s ease; }
+.munchy .mouth { transform-box: fill-box; transform-origin: center; transition: transform 0.15s; }
+.munchy.open-wide .mouth { transform: scale(1.18); }
+.munchy.chomp .mouth { animation: chomp 0.5s ease; }
+.munchy.full { animation: wobble2 0.6s ease; }
+.munchy.full .mouth { display: none; }
+.munchy.full .mouth-shut { display: inline; }
+.tummy { background: var(--card); border-radius: 18px; padding: 8px 10px; box-shadow: var(--shadow); text-align: center; }
+.tummy small { font-weight: 800; color: var(--muted); }
+.tummy .ten-frame { width: 170px; }
+.plate {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 520px; margin: 0 auto;
+  background: #fff; border-radius: 999px / 70px; padding: 14px 22px; box-shadow: inset 0 -6px 0 #ece7f6, var(--shadow);
+}
+.food { width: 58px; height: 58px; padding: 4px; border-radius: 16px; touch-action: none; transition: transform 0.12s, opacity 0.2s; }
+.food:active { transform: scale(1.12); }
+.food.lifted { opacity: 0.25; }
+.food.eaten { visibility: hidden; }
+.food-ghost { position: fixed; z-index: 60; width: 66px; height: 66px; transform: translate(-50%, -50%) scale(1.15); pointer-events: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.2)); }
+.food-fly { position: fixed; z-index: 60; pointer-events: none; transition: transform 0.4s ease-in, opacity 0.4s ease-in; }
+.feed-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.feed-actions .btn:disabled { opacity: 0.45; }
+.btn.pulse { animation: glow 1.4s ease-in-out infinite; }
+@keyframes chomp { 0%, 100% { transform: scaleY(1); } 25% { transform: scaleY(0.15); } 50% { transform: scaleY(0.9); } 75% { transform: scaleY(0.2); } }
+@keyframes wobble2 { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+
 /* ---------- Confirm dialog ---------- */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
