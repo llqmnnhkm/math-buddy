@@ -391,6 +391,13 @@ td .mbar { background: #eee9f5; width: 90px; }
 .outfit-art { width: 84px; height: 96px; display: block; }
 .outfit small { color: var(--muted); font-weight: 800; display: inline-flex; align-items: center; gap: 3px; }
 .outfit:not(.own) .outfit-art { opacity: 0.85; }
+.outfit.locked { opacity: 0.6; }
+.outfit .creature { width: 100%; height: 100%; }
+/* Closet effects: gentle floating and twinkling around Kiko */
+.fx-float { animation: fxFloat 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.fx-twinkle { animation: fxTwinkle 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes fxFloat { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(-10px); opacity: .5; } }
+@keyframes fxTwinkle { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.5); opacity: .4; } }
 .outfit.worn { outline: 4px solid var(--good); }
 .outfit.worn small { color: var(--good); }
 

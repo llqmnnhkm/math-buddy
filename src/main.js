@@ -1,13 +1,13 @@
 import { db, save, upgradeProfile, readBackup } from './db.js';
 import { initCloud, signIn, signInEmail, resetPassword, signOutCloud, syncNow, cloudStatus, onCloudStatus } from './cloud.js';
 import { speak, sfx, setSound, soundOn, stopSpeech } from './audio.js';
-import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS } from './fx.js';
+import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS, setSidekickArt } from './fx.js';
 import { skillsFor, getSkill, asChoice } from './skills/index.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
-  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake,
+  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake, setSidekick,
 } from './engine.js';
-import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg } from './creatures.js';
+import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg, creatureSvg } from './creatures.js';
 import { fmtNum, shuffle } from './skills/util.js';
 import { columnForm, answerBoxes, fillBoxes, readBoxes, startBox } from './column.js';
 import { icon } from './icons.js';
@@ -858,10 +858,40 @@ function bossBattle(id) {
 
 /* ---------- Kiko's closet ---------- */
 
-function closet(slot = 'hat') {
+// The sidekick is a hatched creature drawn small at Kiko's bottom left.
+setSidekickArt(id => {
+  const c = CREATURES.find(x => x.id === id);
+  return c ? creatureSvg(c).replace('<svg class="art creature', '<svg x="-18" y="80" width="52" height="56" class="sidekick creature') : '';
+});
+
+function closet(slot = 'fur') {
   const p = db.current();
   setOutfit(p.outfit);
-  const items = OUTFITS.filter(o => o.slot === slot);
+  const owns = o => o.price === 0 || p.closet.includes(o.id);
+  const wearing = o => p.outfit[o.slot] === o.id || (o.price === 0 && !p.outfit[o.slot]);
+  let grid;
+  if (slot === 'sidekick') {
+    grid = CREATURES.map(c => {
+      const own = p.creatures.includes(c.id);
+      const worn = p.outfit.sidekick === c.id;
+      return `<button class="outfit ${own ? 'own' : 'locked'} ${worn ? 'worn' : ''}" data-side="${c.id}" ${own ? '' : 'disabled'}>
+        <span class="outfit-art">${own ? creature(c.id) : mystery()}</span>
+        <b>${own ? c.name : '???'}</b>
+        <small>${worn ? `${icon('check-fill')} With Kiko` : own ? 'Tap to bring' : 'Hatch it first'}</small>
+      </button>`;
+    }).join('');
+  } else {
+    grid = OUTFITS.filter(o => o.slot === slot).map(o => {
+      const own = owns(o), worn = wearing(o);
+      // Show each item on Kiko as Kiko looks now, so a new fur keeps the hat and so on.
+      const look = slot === 'fur' ? { ...p.outfit, fur: o.id } : { fur: p.outfit.fur, [o.slot]: o.id };
+      return `<button class="outfit ${own ? 'own' : ''} ${worn ? 'worn' : ''}" data-id="${o.id}">
+        <span class="outfit-art">${kikoSvg(look)}</span>
+        <b>${o.name}</b>
+        <small>${worn ? `${icon('check-fill')} Wearing` : own ? 'Tap to wear' : `${STAR} ${o.price}`}</small>
+      </button>`;
+    }).join('');
+  }
   show(`<header class="topbar">
     <button class="icon-btn" id="back" aria-label="Back">${icon('arrow-left')}</button>
     <div class="who">Kiko's Closet</div>
@@ -870,23 +900,15 @@ function closet(slot = 'hat') {
   <div class="screen center">
     <div class="closet-kiko" id="preview">${kikoSvg(p.outfit)}</div>
     <div class="tabs">${SLOTS.map(s => `<button class="tab ${s.id === slot ? 'on' : ''}" data-slot="${s.id}">${s.name}</button>`).join('')}</div>
-    <div class="outfit-grid">
-      ${items.map(o => {
-        const own = p.closet.includes(o.id);
-        const worn = p.outfit[o.slot] === o.id;
-        return `<button class="outfit ${own ? 'own' : ''} ${worn ? 'worn' : ''}" data-id="${o.id}">
-          <span class="outfit-art">${kikoSvg({ [o.slot]: o.id })}</span>
-          <b>${o.name}</b>
-          <small>${worn ? `${icon('check-fill')} Wearing` : own ? 'Tap to wear' : `${STAR} ${o.price}`}</small>
-        </button>`;
-      }).join('')}
-    </div>
+    ${slot === 'sidekick' ? `<p class="muted">Pick a creature you hatched to stand next to Kiko. It's free!${p.creatures.length ? '' : ' Hatch an egg first.'}</p>` : ''}
+    <div class="outfit-grid">${grid}</div>
   </div>`, p.mode);
   $('#back').onclick = map;
   $$('.tab').forEach(b => b.onclick = () => { sfx('tap'); closet(b.dataset.slot); });
-  $$('.outfit').forEach(b => b.onclick = () => {
+  $$('.outfit[data-side]').forEach(b => b.onclick = () => { setSidekick(p, b.dataset.side); sfx('tap'); closet(slot); });
+  $$('.outfit[data-id]').forEach(b => b.onclick = () => {
     const o = OUTFITS.find(x => x.id === b.dataset.id);
-    if (p.closet.includes(o.id)) { toggleOutfit(p, o.id); sfx('tap'); return closet(slot); }
+    if (owns(o)) { toggleOutfit(p, o.id); sfx('tap'); return closet(slot); }
     if (p.stars < o.price) {
       sfx('wrong');
       b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');

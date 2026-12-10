@@ -195,7 +195,7 @@ export function finishBoss(p, skillId, won, correct, total) {
 
 export function buyOutfit(p, id) {
   const item = OUTFITS.find(o => o.id === id);
-  if (!item || p.closet.includes(id) || p.stars < item.price) return false;
+  if (!item || item.price === 0 || p.closet.includes(id) || p.stars < item.price) return false;
   p.stars -= item.price;
   p.closet.push(id);
   p.outfit[item.slot] = id;
@@ -204,10 +204,10 @@ export function buyOutfit(p, id) {
   return true;
 }
 
-/** Wear an owned item, or take it off if already worn. */
+/** Wear an owned item, or take it off if already worn. Free items (price 0) are always owned. */
 export function toggleOutfit(p, id) {
   const item = OUTFITS.find(o => o.id === id);
-  if (!item || !p.closet.includes(id)) return;
+  if (!item || !(item.price === 0 || p.closet.includes(id))) return;
   p.outfit[item.slot] = p.outfit[item.slot] === id ? null : id;
   save();
 }
@@ -219,4 +219,11 @@ export function buySticker(p, sticker) {
   if (p.stickers.length >= 5 && !p.badges.includes('stickers5')) p.badges.push('stickers5');
   save();
   return true;
+}
+
+/** Choose a hatched creature to stand next to Kiko, or none. */
+export function setSidekick(p, id) {
+  if (id && !p.creatures.includes(id)) return;
+  p.outfit.sidekick = p.outfit.sidekick === id ? null : id;
+  save();
 }
