@@ -51,6 +51,56 @@ export default {
   gameType: 'choice',
   // st is this child's saved record for the island; st.learn is how far they are through the learning questions.
   generate(level, st = {}) {
+    if (level === 7) {
+      // Years and months, with more years: 15 years and 7 months.
+      const y = rand(10, 25), m = rand(1, 11);
+      const ans = y * 12 + m;
+      return {
+        prompt: `${y} years and ${m} ${m === 1 ? 'month' : 'months'}. How many months is that?`,
+        answer: ans,
+        choices: choose(ans, [y * 10 + m, y * 12, ans + 12, ans - 12]),
+        explanation: `${y} years = ${y} × 12 = ${y * 12} months. Add ${m} more: ${ans} months.`,
+      };
+    }
+    if (level === 8) {
+      // Big numbers of years back to decades or centuries: 1 270 years is 127 decades.
+      const century = Math.random() < 0.5;
+      const n = century ? rand(11, 30) : rand(11, 120);
+      const years = n * (century ? 100 : 10);
+      const many = century ? 'centuries' : 'decades';
+      return {
+        prompt: `How many ${many} are in ${fmtNum(years)} years?`,
+        answer: n,
+        choices: choose(n, [n + 1, n - 1, years / (century ? 10 : 100), n * 10].filter(Number.isInteger)),
+        explanation: `1 ${century ? 'century' : 'decade'} is ${century ? 100 : 10} years, so ${fmtNum(years)} ÷ ${century ? 100 : 10} = ${n} ${many}.`,
+      };
+    }
+    if (level === 9) {
+      // Harder fractions of a century: 7/20 of a century is 35 years.
+      const [n, d] = pick([[3, 20], [7, 20], [9, 20], [13, 20], [17, 20], [2, 25], [6, 25], [11, 25], [3, 50], [21, 50], [37, 50]]);
+      const ans = (100 / d) * n;
+      return {
+        prompt: `What is ${frac(n, d).html} of a century in years?`,
+        speak: `What is ${fracWords(n, d)} of a century in years?`,
+        answer: ans,
+        choices: choose(ans, [100 / d, ans * 10, 100 - ans, ans + 100 / d, ans - 100 / d]),
+        explanation: `1 century is 100 years. 100 ÷ ${d} = ${100 / d}, and ${n} × ${100 / d} = ${ans} years.`,
+      };
+    }
+    if (level === 10) {
+      // Older buildings, and the tower can have more decades than the temple (so borrow 1 century).
+      const age = () => [rand(2, 9), rand(0, 9)];
+      let [a, b] = [age(), age()];
+      while (a[0] * 100 + a[1] * 10 <= b[0] * 100 + b[1] * 10 || a[1] >= b[1]) [a, b] = [age(), age()];
+      const [ya, yb] = [a[0] * 100 + a[1] * 10, b[0] * 100 + b[1] * 10];
+      const say = ([c, d]) => `${c} ${c === 1 ? 'century' : 'centuries'} ${d} ${d === 1 ? 'decade' : 'decades'}`;
+      return {
+        prompt: `A temple is ${say(a)} old. A clock tower is ${say(b)} old. How many years older is the temple?`,
+        answer: ya - yb,
+        choices: choose(ya - yb, [ya + yb, (a[0] - b[0]) * 100 + Math.abs(a[1] - b[1]) * 10, ya - yb + 10, ya - yb - 10]),
+        explanation: `The temple is ${ya} years old and the clock tower is ${yb} years old. ${ya} − ${yb} = ${ya - yb} years.`,
+      };
+    }
     if (level === 4) {
       // Years and months.
       const y = rand(2, 9);

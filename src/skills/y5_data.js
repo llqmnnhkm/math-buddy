@@ -52,15 +52,18 @@ export default {
   gameType: 'choice',
   generate(level) {
     const s = pick(SURVEYS);
-    const step = [1, 2, 5, pick([2, 5]), 10, 2][level - 1];
-    const v = valuesFor(step, level === 1 ? 8 : 9, level === 6);
+    // Levels 7 to 10 ask the level 3 to 6 questions again, on bigger scales (steps of 4, 10 and 20)
+    // where some bars stop halfway between the lines.
+    const kind = level > 6 ? { 7: 3, 8: 4, 9: 5, 10: 6 }[level] : level;
+    const step = [1, 2, 5, pick([2, 5]), 10, 2, 10, 4, 20, 20][level - 1]; // even steps, so halfway is a whole number
+    const v = valuesFor(step, level === 1 ? 8 : 9, level >= 6);
     const names = s.names;
     const val = Object.fromEntries(names.map((n, i) => [n, v[i]]));
     const visual = barChart(s.title, names, v, step);
     const [a, b] = shuffle(names);
     const howMany = n => `the bar for ${n} reaches ${val[n]}`;
 
-    if (level === 1 || (level === 2 && Math.random() < 0.5)) {
+    if (kind === 1 || (kind === 2 && Math.random() < 0.5)) {
       return {
         prompt: `How many children chose ${a}?`,
         visual,
@@ -69,7 +72,7 @@ export default {
         explanation: `Go to the top of the ${a} bar and across to the numbers: ${howMany(a)}.`,
       };
     }
-    if (level === 2) {
+    if (kind === 2) {
       const best = names.reduce((x, y) => (val[y] > val[x] ? y : x));
       return {
         prompt: 'Which was the most popular?',
@@ -79,7 +82,7 @@ export default {
         explanation: `The tallest bar is ${best}, with ${val[best]} children.`,
       };
     }
-    if (level === 3) {
+    if (kind === 3) {
       const [hi, lo] = val[a] > val[b] ? [a, b] : [b, a];
       const ans = val[hi] - val[lo];
       return {
@@ -90,7 +93,7 @@ export default {
         explanation: `${hi} has ${val[hi]} and ${lo} has ${val[lo]}. ${val[hi]} − ${val[lo]} = ${ans} more.`,
       };
     }
-    if (level === 4) {
+    if (kind === 4) {
       const ans = v.reduce((x, y) => x + y, 0);
       return {
         prompt: 'How many children were asked altogether?',
@@ -100,7 +103,7 @@ export default {
         explanation: `Add all 4 bars: ${v.join(' + ')} = ${ans} children.`,
       };
     }
-    if (level === 5) {
+    if (kind === 5) {
       const most = names.reduce((x, y) => (val[y] > val[x] ? y : x));
       const least = names.reduce((x, y) => (val[y] < val[x] ? y : x));
       const ans = val[most] - val[least];
@@ -112,7 +115,7 @@ export default {
         explanation: `The most popular is ${most} (${val[most]}) and the least popular is ${least} (${val[least]}). ${val[most]} − ${val[least]} = ${ans}.`,
       };
     }
-    // Level 6: some bars stop halfway between the lines.
+    // Level 6 (and 10): some bars stop halfway between the lines.
     const ans = val[a] + val[b];
     return {
       prompt: `How many children chose ${a} or ${b}?`,

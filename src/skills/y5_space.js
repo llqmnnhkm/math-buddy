@@ -65,6 +65,60 @@ export default {
   hue: 300,
   gameType: 'choice',
   generate(level) {
+    // Levels 7 to 10: L shapes, volume and working backwards again, with bigger measurements.
+    if (level === 7 || (level === 10 && Math.random() < 0.4)) {
+      const W = rand(12, 24), H = rand(10, 18), a = rand(3, W - 4), b = rand(3, H - 4);
+      if (Math.random() < 0.5) {
+        const ans = 2 * (W + H);
+        return {
+          prompt: 'What is the perimeter of this shape?',
+          visual: lShape(W, H, a, b),
+          answer: ans,
+          choices: unitChoices(ans, [W * H - a * b, ans - a - b, W + H + a + b, ans + a], 'cm'),
+          explanation: `Add all 6 sides: ${[W - a, b, a, H - b, W, H].join(' + ')} = ${ans} cm.`,
+        };
+      }
+      const ans = W * H - a * b;
+      return {
+        prompt: 'What is the area of this shape?',
+        visual: lShape(W, H, a, b),
+        answer: ans,
+        choices: unitChoices(ans, [W * H, 2 * (W + H), (W - a) * H, W * (H - b), ans + a + b], 'cm²'),
+        explanation: `The whole rectangle is ${W} × ${H} = ${W * H} cm². Take away the missing corner, ${a} × ${b} = ${a * b} cm²: ${W * H} − ${a * b} = ${ans} cm².`,
+      };
+    }
+    if (level === 8) {
+      const cube = Math.random() < 0.25;
+      const l = cube ? rand(5, 10) : rand(6, 15), w = cube ? l : rand(4, 10), h = cube ? l : rand(3, 12);
+      const ans = l * w * h;
+      return {
+        prompt: `What is the volume of this ${cube ? 'cube' : 'cuboid'}?`,
+        visual: cuboid(l, w, h),
+        answer: ans,
+        choices: unitChoices(ans, [l * w, l + w + h, ans + l * w, ans - l * w, 2 * (l * w + w * h + l * h)], 'cm³'),
+        explanation: `Length × width × height: ${l} × ${w} × ${h} = ${ans} cm³.`,
+      };
+    }
+    if (level === 9 || level === 10) {
+      const say2 = p => ({ prompt: p, speak: say(p) });
+      const story = rand(1, 3);
+      if (story === 1) {
+        const l = rand(12, 25), w = rand(6, 16), A = l * w;
+        return { ...say2(`A rectangle has an area of ${A} cm². It is ${w} cm wide. How long is it?`), answer: l,
+          choices: unitChoices(l, [A - w, l + 1, l - 1, w, 2 * l], 'cm'),
+          explanation: `Area = length × width, so length = ${A} ÷ ${w} = ${l} cm.` };
+      }
+      if (story === 2) {
+        const l = rand(16, 40), w = rand(5, l - 1), P = 2 * (l + w);
+        return { ...say2(`A rectangle has a perimeter of ${P} cm. It is ${l} cm long. How wide is it?`), answer: w,
+          choices: unitChoices(w, [P - l, P / 2, P - 2 * l, w + 1, w + 2].filter(v => v > 0), 'cm'),
+          explanation: `Half the perimeter is one length and one width: ${P} ÷ 2 = ${P / 2}. ${P / 2} − ${l} = ${w} cm.` };
+      }
+      const l = rand(6, 12), w = rand(4, 9), h = rand(5, 15), V = l * w * h;
+      return { ...say2(`A box has a volume of ${V} cm³. Its base is ${l} cm by ${w} cm. How tall is it?`), answer: h,
+        choices: unitChoices(h, [V - l * w, l * w, h + 1, h - 1, h * 2], 'cm'),
+        explanation: `The base is ${l} × ${w} = ${l * w} cm². ${V} ÷ ${l * w} = ${h} cm.` };
+    }
     if (level === 1) {
       // Perimeter: all the way round.
       const l = rand(3, 12), w = Math.random() < 0.3 ? l : rand(2, l - 1);

@@ -33,6 +33,69 @@ export default {
     const [big, small, f] = pick(PAIRS);
     const rule = `1 ${big} is ${fmtNum(f)} ${small}`;
 
+    if (level === 7) {
+      // Two units to the small one, with bigger numbers: 34 km 75 m = 34 075 m.
+      const a = rand(10, 99);
+      const b = f > 10 && Math.random() < 0.5 ? rand(1, f / 10 - 1) : rand(1, f - 1);
+      const ans = a * f + b;
+      return ask(`Change <b>${a} ${big} ${b} ${small}</b> to ${small}.`, {
+        answer: ans,
+        choices: choose(ans, [Number(`${a}${b}`), a * f + b * 10, a * f * 10 + b, ans + f, ans - f], small),
+        explanation: `${a} ${big} is ${fmtNum(a * f)} ${small}. Add ${b} ${small}: ${fmtNum(a * f)} + ${b} = ${fmtNum(ans)} ${small}.`,
+      });
+    }
+    if (level === 8 || level === 9) {
+      // Bigger decimals both ways: 23.07 kg = 23 070 g (level 8), and 45 060 g = 45.06 kg (level 9).
+      const step = f >= 100 ? f / 100 : 1;
+      let amt;
+      do amt = rand(10 * f / step, 99 * f / step) * step; while (amt % f === 0);
+      const x = dec(amt / f);
+      if (level === 8) {
+        return ask(`Change <b>${x} ${big}</b> to ${small}.`, {
+          answer: amt,
+          choices: choose(amt, [amt / 10, amt * 10, Number(x.replace('.', '')), amt + f, amt - f], small),
+          explanation: `${rule}, so ${x} ${big} is ${x} × ${fmtNum(f)} = ${fmtNum(amt)} ${small}.`,
+        });
+      }
+      const whole = Math.floor(amt / f);
+      return ask(`Change <b>${fmtNum(amt)} ${small}</b> to ${big}.`, {
+        answer: x,
+        choices: choose(x, [amt / 100, amt / 10, whole + (amt % f) / (f * 10), whole + 1, amt / f + 1], big),
+        explanation: `${rule}, so divide by ${fmtNum(f)}: ${fmtNum(amt)} ÷ ${fmtNum(f)} = ${x} ${big}.`,
+      });
+    }
+    if (level === 10) {
+      // Two step stories with bigger numbers.
+      const who = pick(NAMES);
+      const story = rand(1, 3);
+      if (story === 1) {
+        const m = rand(6, 20), c = rand(11, 79) * 5;
+        const ans = m * 100 - c;
+        return ask(`A ribbon is ${m} m long. ${who} cuts off ${c} cm. How many cm of ribbon are left?`, {
+          answer: ans,
+          choices: choose(ans, [m * 100 + c, m * 10 - c, ans + 10, ans - 10, ans + 100], 'cm'),
+          explanation: `${m} m is ${m * 100} cm. ${m * 100} − ${c} = ${ans} cm.`,
+        });
+      }
+      if (story === 2) {
+        const n = rand(4, 12), g = pick([125, 375, 625, 875, 1250, 1750]);
+        const ans = dec((n * g) / 1000);
+        return ask(`${who} buys ${n} packets of flour. Each packet is ${fmtNum(g)} g. How many kg of flour is that?`, {
+          answer: ans,
+          choices: choose(ans, [(n * g) / 100, (n * g) / 10000, (n * g) / 1000 + 1, (n * g) / 1000 + 0.5, n + g / 1000], 'kg'),
+          explanation: `${n} × ${fmtNum(g)} g = ${fmtNum(n * g)} g. ${fmtNum(n * g)} ÷ 1 000 = ${ans} kg.`,
+        });
+      }
+      let l, k;
+      do { l = rand(2, 6); k = pick([3, 6, 8, 12, 16, 20, 25, 40]); } while ((l * 1000) % k);
+      const ans = (l * 1000) / k;
+      return ask(`A jug holds ${l} ℓ of juice. ${who} pours it equally into ${k} cups. How many mℓ are in each cup?`, {
+        answer: ans,
+        choices: choose(ans, [(l * 100) / k, ans * 10, ans / 10, ans + 50, ans - 50].filter(v => v > 0), 'mℓ'),
+        explanation: `${l} ℓ is ${fmtNum(l * 1000)} mℓ. ${fmtNum(l * 1000)} ÷ ${k} = ${ans} mℓ.`,
+      });
+    }
+
     if (level === 1) {
       // Big unit to small: 4 km = 4 000 m.
       const x = rand(1, 9);

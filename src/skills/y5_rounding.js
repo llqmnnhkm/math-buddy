@@ -5,9 +5,14 @@ const PLACE_NAME = { 10: 'tens', 100: 'hundreds', 1000: 'thousands', 10000: 'ten
 
 // Level 6: decimals (KSSR Year 5) to a whole number, 1 or 2 decimal places. Works in thousandths
 // (whole numbers), so there are no floating point surprises.
-function roundDecimal() {
-  const dp = pick([0, 1, 2]);
-  let m = rand(1001, 99999); // 1.001 to 99.999
+// Level 8: rounding up ripples through 9s (19.996 to 20.00). Level 10: numbers up to 999.999.
+function roundDecimal({ ripple = false, max = 99999 } = {}) {
+  const dp = ripple ? pick([1, 2]) : pick([0, 1, 2]);
+  let m = rand(1001, max); // 1.001 to 99.999 (or 999.999)
+  if (ripple) {
+    const step = 10 ** (3 - dp);
+    m = rand(2, Math.floor(max / (step * 10))) * step * 10 - rand(1, step / 2 - 1);
+  }
   if (m % 10 === 0) m += rand(1, 9); // always show three decimal digits
   const shown = (m / 1000).toFixed(3);
   const step = 10 ** (3 - dp);
@@ -37,12 +42,20 @@ export default {
   gameType: 'choice',
   generate(level) {
     if (level === 6) return roundDecimal();
+    if (level === 8) return roundDecimal({ ripple: true });
+    if (level === 10) return roundDecimal({ max: 999999 });
     let place, n;
-    if (level === 5) {
+    if (level === 5 || level === 7) {
       // Just below a round number, so rounding up ripples through the 9s: 399 963 -> 400 000.
-      place = pick([10, 100, 1000]);
-      const big = place * 100;
-      n = rand(1, Math.floor(999999 / big)) * big - rand(1, place / 2);
+      // Level 7 does it with the biggest places, right up to 1 000 000.
+      place = level === 7 ? pick([10000, 100000]) : pick([10, 100, 1000]);
+      const big = place * (level === 7 ? 10 : 100);
+      n = rand(1, Math.floor(1000000 / big)) * big - rand(1, place / 2);
+    } else if (level === 9) {
+      // The deciding digit is exactly 5, so it rounds up: 452 500 to the nearest 1 000 is 453 000.
+      place = pick([100, 1000, 10000, 100000]);
+      const below = place / 10;
+      n = rand(1, Math.floor(999999 / place) - 1) * place + 5 * below + rand(0, below - 1);
     } else {
       const cfg = [
         { max: 9999, places: [10, 100] }, { max: 99999, places: [1000] }, { max: 999999, places: [10000, 100000] },

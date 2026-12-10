@@ -74,12 +74,12 @@ export default {
         explanation: `Count in ${sen === 5 ? 'fives' : 'twenties'}: ${Array.from({ length: n }, (_, i) => (i + 1) * sen).join(', ')}. That is ${ans} sen!`,
       };
     }
-    if (level === 6) {
-      // Pay exactly: which set of coins makes the price?
+    if (level === 6 || level === 8 || level === 10) {
+      // Pay exactly: which set of coins makes the price? Levels 8 and 10 use more coins, up to RM1 and RM1.50.
       const thing = pick(['sweet', 'pencil', 'eraser', 'balloon', 'apple']);
       const sets = new Map(); // total -> coins, so every choice has a different total
       while (sets.size < 4) {
-        const coins = mixedCoins(rand(2, 3), [5, 10, 20, 50], 100);
+        const coins = level === 10 ? mixedCoins(rand(3, 5), [5, 10, 20, 50], 150) : level === 8 ? mixedCoins(rand(3, 4), [5, 10, 20, 50], 100) : mixedCoins(rand(2, 3), [5, 10, 20, 50], 100);
         sets.set(sumOf(coins), coins);
       }
       const price = pick([...sets.keys()]);
@@ -92,7 +92,10 @@ export default {
       };
     }
     // Level 3: two or three coins up to 50 sen. Level 5: three or four, with 50 sen, up to 100 sen.
-    const coins = level === 5 ? mixedCoins(rand(3, 4), [5, 10, 20, 50], 100) : mixedCoins(rand(2, 3), [5, 10, 20], 50);
+    // Level 7: four or five coins up to RM1. Level 9: five or six coins, up to RM1.50.
+    const coins = level === 9 ? mixedCoins(rand(5, 6), [5, 10, 20, 50], 150)
+      : level === 7 ? mixedCoins(rand(4, 5), [5, 10, 20, 50], 100)
+        : level === 5 ? mixedCoins(rand(3, 4), [5, 10, 20, 50], 100) : mixedCoins(rand(2, 3), [5, 10, 20], 50);
     const ans = sumOf(coins);
     return {
       prompt: 'How much money altogether?',

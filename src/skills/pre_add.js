@@ -12,6 +12,43 @@ export default {
   hue: 140,
   gameType: 'choice',
   generate(level) {
+    // Levels 7 to 10: the same kinds of question, up to 30.
+    if (level === 7) {
+      const a = rand(10, 20);
+      const b = rand(3, 10);
+      return {
+        prompt: `${a} red and ${b} blue. How many altogether?`,
+        visual: tenFrames([{ n: a, color: COUNTER_RED }, { n: b, color: COUNTER_BLUE }]),
+        answer: a + b,
+        choices: numChoices(a + b, 3, 3, 1),
+        choiceClass: 'big',
+        explanation: `Count the full frames in tens, then count on: ${a} and ${b} more makes ${a + b}.`,
+      };
+    }
+    if (level === 8) {
+      const a = rand(21, 30);
+      const b = rand(3, 15);
+      return {
+        prompt: `${a} dots. ${b} are crossed out. How many are left?`,
+        visual: tenFrames([{ n: a, color: COUNTER_RED }], b),
+        answer: a - b,
+        choices: numChoices(a - b, 3, 3, 0),
+        choiceClass: 'big',
+        explanation: `${a} take away ${b} leaves ${a - b}. Count the dots that are not crossed out!`,
+      };
+    }
+    if (level === 9 || level === 10) {
+      const c = level === 9 ? rand(11, 20) : rand(21, 30);
+      const a = rand(Math.max(2, c - 12), c - 2);
+      return {
+        prompt: `${a} and how many more make ${c}?`,
+        visual: `<div class="stack"><div class="eq">${a} + ? = ${c}</div>${tenFrames([{ n: a, color: COUNTER_RED }])}</div>`,
+        answer: c - a,
+        choices: numChoices(c - a, 3, 2, 1),
+        choiceClass: 'big',
+        explanation: `Start at ${a} and count up to ${c}: ${Array.from({ length: c - a }, (_, i) => a + i + 1).join(', ')}. That is ${c - a} more!`,
+      };
+    }
     if (level === 4) {
       // Adding within 20 on two ten frames: fill one frame to make 10, then count on.
       const a = rand(3, 12);

@@ -178,7 +178,7 @@ export function tenFrames(groups, crossed = 0) {
       let c = '';
       if (idx < total) {
         const gone = idx >= total - crossed;
-        c = `<g class="pop-in" style="animation-delay:${idx * 70}ms;transform-origin:${x}px ${y}px">
+        c = `<g class="pop-in" style="animation-delay:${Math.round(idx * Math.min(70, 1500 / total))}ms;transform-origin:${x}px ${y}px">
           <circle cx="${x}" cy="${y}" r="10" fill="${cells[idx]}" ${gone ? 'opacity=".3"' : ''}/>
           ${gone ? `<path d="M${x - 9} ${y - 9}L${x + 9} ${y + 9}M${x + 9} ${y - 9}L${x - 9} ${y + 9}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` : ''}</g>`;
       }

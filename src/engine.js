@@ -4,7 +4,7 @@ import { STICKER_IDS } from './art.js';
 import { CREATURES, RARITY } from './creatures.js';
 import { OUTFITS } from './fx.js';
 
-export const MAX_LEVEL = 6;
+export const MAX_LEVEL = 10;
 export const BOSS_LEVEL = 3; // bosses unlock here and ask questions at this level
 export const STICKER_COST = 10;
 

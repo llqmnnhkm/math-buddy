@@ -63,6 +63,81 @@ export default {
   hue: 85,
   gameType: 'choice',
   generate(level) {
+    // Levels 7 to 10: a bigger 10 by 10 map, ratios with more counters, and bigger proportions.
+    if (level === 7) {
+      if (Math.random() < 0.5) {
+        const [x, y] = [rand(1, 10), rand(1, 10)];
+        const near = [[y, x], [x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a <= 10 && b <= 10);
+        return {
+          prompt: 'What are the coordinates of the treasure?',
+          visual: grid(10, [{ x, y, name: 'X' }]),
+          answer: at(x, y),
+          choices: textChoices(at(x, y), near.map(([a, b]) => at(a, b))),
+          explanation: `Go across ${x}, then up ${y}. The treasure is at ${at(x, y)}.`,
+        };
+      }
+      const [x, y] = freePoint(10, []);
+      const pts = [[x, y]];
+      if (x !== y) pts.push([y, x]);
+      while (pts.length < 4) pts.push(freePoint(10, pts));
+      const names = shuffle(['A', 'B', 'C', 'D']);
+      return {
+        prompt: `Which letter is at ${at(x, y)}?`,
+        visual: grid(10, pts.map(([px, py], i) => ({ x: px, y: py, name: names[i] }))),
+        answer: names[0],
+        choices: ['A', 'B', 'C', 'D'].map(n => ({ html: n, value: n })),
+        choiceClass: 'big',
+        explanation: `Go across ${x}, then up ${y}. You land on ${names[0]}.`,
+      };
+    }
+    if (level === 8) {
+      const n = 10;
+      const across = Math.random() < 0.5;
+      const fixed = rand(1, n);
+      const [p, q] = shuffle(Array.from({ length: n + 1 }, (_, i) => i)).slice(0, 2);
+      const [A, B] = across ? [[p, fixed], [q, fixed]] : [[fixed, p], [fixed, q]];
+      const ans = Math.abs(p - q);
+      return {
+        prompt: 'How many units is it from A to B?',
+        visual: grid(n, [{ x: A[0], y: A[1], name: 'A' }, { x: B[0], y: B[1], name: 'B' }]),
+        answer: ans,
+        choices: unitChoices(ans, [ans + 1, ans - 1, p + q, ans + 2, fixed], ['unit', 'units']),
+        explanation: `A is at ${at(...A)} and B is at ${at(...B)}. Only the ${across ? 'across' : 'up'} number changes: ${Math.max(p, q)} − ${Math.min(p, q)} = ${ans} ${ans === 1 ? 'unit' : 'units'}.`,
+      };
+    }
+    if (level === 9) {
+      const [r, b] = coprimePair(10);
+      const ratio = (x, y) => `${x} : ${y}`;
+      if (Math.random() < 0.5) {
+        return {
+          prompt: 'What is the ratio of red counters to blue counters?',
+          visual: counters(r, b),
+          answer: ratio(r, b),
+          choices: textChoices(ratio(r, b), [ratio(b, r), ratio(r, r + b), ratio(r + b, b)]),
+          explanation: `There are ${r} red and ${b} blue. Red to blue is ${r} to ${b}, written ${ratio(r, b)}.`,
+        };
+      }
+      return {
+        prompt: 'What is the ratio of red counters to all the counters?',
+        visual: counters(r, b),
+        answer: ratio(r, r + b),
+        choices: textChoices(ratio(r, r + b), [ratio(r, b), ratio(b, r + b), ratio(r + b, r)]),
+        explanation: `There are ${r} red out of ${r + b} counters altogether. Red to all is ${r} to ${r + b}, written ${ratio(r, r + b)}.`,
+      };
+    }
+    if (level === 10) {
+      const s = pick(STORIES);
+      const each = pick(s.each);
+      const n = rand(3, 9);
+      const m = rand(11, 25);
+      const ans = each * m;
+      return {
+        prompt: `${n} ${s.box} hold ${each * n} ${s.thing}. How many ${s.thing} are in ${m} ${s.box}?`,
+        answer: ans,
+        choices: unitChoices(ans, [each * n + m, ans + each, ans - each, each * n * m, each + m], s.thing),
+        explanation: `1 ${s.box.replace(/e?s$/, '')} holds ${each * n} ÷ ${n} = ${each} ${s.thing}. ${m} ${s.box} hold ${m} × ${each} = ${ans} ${s.thing}.`,
+      };
+    }
     if (level === 1) {
       // Read the treasure's coordinates: across first, then up.
       const [x, y] = [rand(1, 5), rand(1, 5)];

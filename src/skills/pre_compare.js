@@ -16,15 +16,16 @@ export default {
   generate(level) {
     // Level 5 and 6 use different things in each group, so children compare how many, not how they look.
     const [idA, idB] = level >= 5 ? shuffle(COUNTABLE).slice(0, 2) : Array(2).fill(pick(COUNTABLE));
-    const max = [5, 10, 10, 20, 10, 10][level - 1];
-    const same = level >= 3 && level <= 5 && Math.random() < 0.3;
+    // Levels 7 to 10: bigger groups (to 20, then 30), and level 9 keeps them only 1 or 2 apart.
+    const max = [5, 10, 10, 20, 10, 10, 20, 20, 30, 30][level - 1];
+    const same = ((level >= 3 && level <= 5) || level === 7 || level === 9) && Math.random() < 0.25;
     const a = rand(1, max);
     let b = a;
     // Level 1 keeps the groups at least 2 apart, so the difference is easy to see.
-    while (!same && (b === a || (level === 1 && Math.abs(a - b) < 2))) b = rand(1, max);
+    while (!same && (b === a || (level === 1 && Math.abs(a - b) < 2) || (level === 9 && Math.abs(a - b) > 2))) b = rand(Math.max(1, level === 9 ? a - 2 : 1), level === 9 ? Math.min(max, a + 2) : max);
     const [hi, lo] = [Math.max(a, b), Math.min(a, b)];
 
-    if (level === 6) {
+    if (level === 6 || level === 8 || level === 10) {
       const [more, fewer] = a > b ? [idA, idB] : [idB, idA];
       return {
         prompt: `How many more ${ITEMS[more].word} than ${ITEMS[fewer].word}?`,

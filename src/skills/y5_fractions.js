@@ -1,4 +1,4 @@
-import { rand, pick, frac, fracWords, withDistractors } from './util.js';
+import { rand, pick, shuffle, frac, fracWords, withDistractors } from './util.js';
 
 // Fractions, decimals and percentages (KSSR Year 5, topic 2).
 function pizza(n, d) {
@@ -32,6 +32,57 @@ export default {
   hue: 25,
   gameType: 'choice',
   generate(level) {
+    if (level === 7 || level === 10) {
+      // A fraction of a bigger quantity: 7/12 of 480. Level 10 goes up to 1 000 with any denominator to 12.
+      const d = level === 10 ? rand(3, 12) : pick([3, 4, 5, 6, 8, 10, 12]);
+      const n = level === 10 ? rand(Math.ceil(d / 2), d - 1) : rand(1, d - 1);
+      const whole = d * (level === 10 ? rand(Math.ceil(200 / d), Math.floor(1000 / d)) : rand(10, 50));
+      const ans = (whole / d) * n;
+      const opt = v => ({ html: String(v), value: v });
+      const wrong = [whole / d, whole - ans, ans + whole / d, ans - whole / d, ans + 10, ans - 10].filter(v => v > 0 && v !== ans);
+      return {
+        prompt: `What is ${frac(n, d).html} of ${whole}?`,
+        speak: `What is ${fracWords(n, d)} of ${whole}?`,
+        answer: ans,
+        choices: withDistractors(opt(ans), wrong.map(opt), 4, x => String(x.value)),
+        explanation: `First find ${frac(1, d).html}: ${whole} ÷ ${d} = ${whole / d}. Then ${n} of those: ${whole / d} × ${n} = ${ans}.`,
+      };
+    }
+    if (level === 8) {
+      // Different denominators that don't divide each other: 1/3 + 1/4 = 4/12 + 3/12 = 7/12.
+      const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+      let d1, d2, a, b, L;
+      do {
+        [d1, d2] = shuffle([2, 3, 4, 5, 6]).slice(0, 2);
+        L = (d1 * d2) / gcd(d1, d2);
+        a = rand(1, d1 - 1); b = rand(1, d2 - 1);
+      } while (d1 % d2 === 0 || d2 % d1 === 0 || a * (L / d1) + b * (L / d2) >= L);
+      const s = a * (L / d1) + b * (L / d2);
+      const cands = [frac(a + b, d1 + d2), frac(s + 1, L), frac(Math.max(1, s - 1), L), frac(a + b, L), frac(s, L + 1)];
+      return {
+        prompt: 'Add the fractions.',
+        speak: `What is ${fracWords(a, d1)} plus ${fracWords(b, d2)}?`,
+        visual: `<div class="eq">${frac(a, d1).html} + ${frac(b, d2).html} = ?</div>`,
+        answer: `${s}/${L}`,
+        choices: withDistractors(frac(s, L), cands, 4, byValue),
+        explanation: `Make both denominators ${L}: ${frac(a, d1).html} = ${frac(a * (L / d1), L).html} and ${frac(b, d2).html} = ${frac(b * (L / d2), L).html}. Then ${a * (L / d1)} + ${b * (L / d2)} = ${s}, so the answer is ${frac(s, L).html}.`,
+      };
+    }
+    if (level === 9) {
+      // Any percentage of a hundreds number: 37% of 600.
+      const pct = rand(3, 97);
+      const q = rand(2, 10) * 100;
+      const ans = (pct * q) / 100;
+      const opt = v => ({ html: String(v), value: v });
+      const wrong = [q - ans, ans * 10, ans + q / 100, ans - q / 100, pct + q].filter(v => v > 0 && Number.isInteger(v) && v !== ans);
+      return {
+        prompt: `What is ${pct}% of ${q}?`,
+        speak: `What is ${pct} percent of ${q}?`,
+        answer: ans,
+        choices: withDistractors(opt(ans), wrong.map(opt), 4, x => String(x.value)),
+        explanation: `1% of ${q} is ${q} ÷ 100 = ${q / 100}. So ${pct}% is ${q / 100} × ${pct} = ${ans}.`,
+      };
+    }
     if (level === 4) {
       // Different denominators, one a multiple of the other: 1/2 + 1/4 = 2/4 + 1/4.
       const d1 = pick([2, 3, 4, 5]);
