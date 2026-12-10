@@ -18,7 +18,7 @@ It is an offline first PWA with no login. Progress is saved on the device, and i
 * **Feed the Monster** (age 5): drag or tap snacks into Munchy's mouth, then tap Done. Tummy ten frame and counting aloud at first; later levels count on and mix two snacks
 * **Mystery eggs:** every round cracks the egg; it hatches into one of 24 original creatures to collect: common, rare, epic and legendary. Ones not found yet stay a mystery "?"
 * **Combo meter:** 3 right in a row turns on x2 (bonus stars); every 5 in a row Kiko dances
-* **Boss battles:** reach level 3 on an island to fight its boss (3 hearts, win a trophy and 15 stars)
+* **Boss battles:** reach level 3 on an island to fight its boss (3 hearts, win a trophy and 15 stars). Every hit throws a star from Kiko, with a POW!, a damage number and the boss saying "Ouch!" or "Aduh!"; the boss collects lebam, plasters, a bump and a black eye, its crown tips over, it goes dizzy on its last hit and is knocked out with a K.O.!
 * **Kiko's Closet:** spend stars on fur colours (up to rainbow and galaxy), face styles, hats (including a songkok), glasses, neckwear, held items, backgrounds and sparkle effects, and pick any hatched creature as Kiko's sidekick
 * Hints after 2 wrong tries, with the correct answer highlighted
 * No emoji: hand drawn SVG art in Kiko's style (avatars, counting items, stickers), ten frame counters for counting and adding, and Phosphor line icons for the interface

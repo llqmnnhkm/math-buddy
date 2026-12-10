@@ -243,9 +243,41 @@ export const BOSSES = {
   y5_space: { name: 'Block Boss', color: '#c45bd6', body: 'round', eyes: 3, top: 'spikes', mouth: 'teeth' },
 };
 
-export const bossSvg = skillId => {
+/* ---------- Boss injuries ---------- */
+// Cartoon damage that builds up with each hit: lebam (bruises), plasters, a bump, a black eye,
+// sweat, then dizzy eyes and circling stars. `hurt` is 0 to 7 marks; the newest one pops in.
+const BRUISE = (x, y, rot = 0) => `<g transform="rotate(${rot} ${x} ${y})"><ellipse cx="${x}" cy="${y}" rx="9" ry="6.5" fill="#7d55c7" opacity=".55"/><ellipse cx="${x - 1}" cy="${y}" rx="5.5" ry="3.8" fill="#9f7be0" opacity=".75"/><ellipse cx="${x + 3}" cy="${y + 2}" rx="2.5" ry="1.6" fill="#c3d86a" opacity=".6"/></g>`;
+const PLASTER = (x, y, rot) => `<g transform="rotate(${rot} ${x} ${y})"><rect x="${x - 14}" y="${y - 5}" width="28" height="10" rx="5" fill="#ffd9a8"/><rect x="${x - 5}" y="${y - 5}" width="10" height="10" fill="#f2be86"/>${[-10, 9].map(dx => `<circle cx="${x + dx}" cy="${y - 1.5}" r=".9" fill="#d9a06a"/><circle cx="${x + dx + 1.5}" cy="${y + 1.5}" r=".9" fill="#d9a06a"/>`).join('')}</g>`;
+const CROSS_PLASTER = (x, y) => `${PLASTER(x, y, 40)}${PLASTER(x, y, -40)}`;
+const BUMP = (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="#ff8f9e"/><circle cx="${x}" cy="${y + 1}" r="5" fill="#ff6b81"/><ellipse cx="${x - 3}" cy="${y - 4}" rx="2.5" ry="1.5" fill="#fff" opacity=".7"/>`;
+const SWEAT = (x, y) => `<path d="M${x} ${y} q-5 8 0 11 q5 -3 0 -11z" fill="#7fd1ff"/><path d="M${x + 9} ${y + 8} q-3.5 6 0 8 q3.5 -2 0 -8z" fill="#7fd1ff"/>`;
+
+export const bossSvg = (skillId, { hurt = 0, fresh = false, dizzy = false, ko = false } = {}) => {
   const b = BOSSES[skillId];
-  return creatureSvg({ ...b, id: skillId, belly: shade(b.color, 60), spots: true }, { angry: true, crown: true });
+  const eyeY = b.body === 'tall' ? 50 : 56;
+  const xs = b.eyes === 3 ? [40, 60, 80] : [46, 74];
+  const top = b.body === 'tall' ? 22 : 28;
+  const marks = [
+    BRUISE(88, eyeY + 18, -15),                                    // lebam on the cheek
+    PLASTER(64, top + 6, -18),                                     // plaster on the forehead
+    BUMP(38, top + 2),                                             // a bump on the head
+    `<circle cx="${xs[0]}" cy="${eyeY}" r="12" fill="none" stroke="#6b45b8" stroke-width="5" opacity=".6"/>`, // black eye
+    CROSS_PLASTER(56, 96),                                         // plaster on the tummy
+    BRUISE(24, 86, 20),                                            // lebam on the arm
+    SWEAT(98, top + 6),                                            // sweating
+  ];
+  const n = Math.min(hurt, marks.length);
+  const shown = marks.slice(0, n).map((m, i) => `<g class="${fresh && i === n - 1 ? 'mark-new' : ''}">${m}</g>`).join('');
+  // Dizzy: swirly eyes and little stars going round the head.
+  const swirl = (dizzy || ko) ? xs.map(x => `<circle cx="${x}" cy="${eyeY}" r="9.5" fill="#fff"/><path d="M${x} ${eyeY} m-1 0 a1.5 1.5 0 1 1 3 0 a3 3 0 1 1 -6 0 a4.5 4.5 0 1 1 9 0 a6 6 0 1 1 -12 0" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`).join('') : '';
+  const stars = (dizzy || ko) ? `<g class="dizzy-stars">${[0, 120, 240].map(a => { const x = 60 + 26 * Math.cos(a * Math.PI / 180), y = top - 10 + 7 * Math.sin(a * Math.PI / 180); return `<path d="M${x} ${y - 5} l1.5 3.5 3.5 .5 -2.6 2.4 .7 3.6 -3.1 -1.8 -3.1 1.8 .7 -3.6 -2.6 -2.4 3.5 -.5z" fill="#ffd23f"/>`; }).join('')}</g>` : '';
+  // The crown tips over a little more with each hit, and falls off when the boss is beaten.
+  const tilt = Math.min(hurt, 7) * 4;
+  const crown = ko
+    ? '<g transform="translate(98 100) rotate(80)"><path d="M-20 10 L-16 -10 L-6 2 L0 -12 L6 2 L16 -10 L20 10Z" fill="#ffc83d"/><circle cx="0" cy="-2" r="3" fill="#ff5d5d"/></g>'
+    : `<g transform="rotate(${tilt} 70 20) translate(${tilt / 3} 0)"><path d="M40 22 L44 2 L54 14 L60 0 L66 14 L76 2 L80 22Z" fill="#ffc83d"/><circle cx="60" cy="10" r="3" fill="#ff5d5d"/></g>`;
+  const svg = creatureSvg({ ...b, id: skillId, belly: shade(b.color, 60), spots: true }, { angry: !ko, crown: false });
+  return svg.replace(/<\/svg>\s*$/, `${shown}${swirl}${stars}${crown}</svg>`);
 };
 
 /* ---------- Munchy, the monster in Feed the Monster ---------- */

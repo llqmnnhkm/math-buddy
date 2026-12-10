@@ -795,10 +795,22 @@ function showHatched(p, out) {
   const c = out.creature;
   const rare = c.rarity !== 'common';
   const wow = { rare: 'Ooh, a rare one!', epic: 'Wow, an epic creature!', legendary: 'WOW! A legendary creature!' }[c.rarity];
-  show(`<div class="screen center hatch">
-    <div class="hatched ${c.rarity}">${c.rarity === 'legendary' || c.rarity === 'epic' ? `<span class="rays ${c.rarity}"></span>` : ''}${creature(c.id)}</div>
+  // Entrances grow with rarity: common hops out, rare spins in with sparkles, epic rises
+  // through a purple shockwave, legendary drops from a golden spotlight with a big stamp.
+  const tier = c.rarity;
+  const big = tier === 'epic' || tier === 'legendary';
+  const sparkles = tier === 'common' ? 0 : tier === 'rare' ? 6 : tier === 'epic' ? 10 : 14;
+  show(`<div class="screen center hatch enter-${tier}">
+    ${tier === 'legendary' ? '<div class="spotlight"></div>' : ''}
+    <div class="hatched enter ${tier}">
+      ${big ? `<span class="rays ${tier}"></span>` : ''}
+      ${tier !== 'common' ? `<span class="shockwave ${tier}"></span>${tier === 'legendary' ? '<span class="shockwave legendary second"></span>' : ''}` : ''}
+      ${Array.from({ length: sparkles }, (_, k) => { const a = (k / sparkles) * 360; return `<span class="burst-star ${tier}" style="--a:${a}deg;--d:${(k % 3) * 0.08}s">${icon('star-fill')}</span>`; }).join('')}
+      ${creature(c.id)}
+    </div>
+    ${big ? `<div class="stamp ${tier}">${tier === 'legendary' ? 'LEGENDARY!' : 'EPIC!'}</div>` : ''}
     <span class="rarity big ${c.rarity}">${RARITY[c.rarity].name}</span>
-    <h1 class="title">Meet ${c.name}!</h1>
+    <h1 class="title name-in">Meet ${c.name}!</h1>
     <p class="big">${out.complete ? `You found every creature! +${out.extraStars} bonus stars.` : `${c.name} joined your collection.`}</p>
     <p class="muted">${p.creatures.length} of ${CREATURES.length} creatures found. A new egg is waiting!</p>
     ${out.newBadges.map(b => `<div class="badge-new">${icon(b.icon)} New badge: <b>${b.name}</b></div>`).join('')}
@@ -807,9 +819,12 @@ function showHatched(p, out) {
       <button class="btn alt" id="map">${icon('map-trifold')} Back to map</button>
     </div>
   </div>`, p.mode);
-  confetti();
-  if (c.rarity === 'epic' || c.rarity === 'legendary') later(confetti, 700);
-  speak(rare ? `${wow} Meet ${c.name}!` : `Meet ${c.name}!`);
+  // Bigger celebrations for rarer creatures.
+  const delay = { common: 300, rare: 500, epic: 900, legendary: 1500 }[tier];
+  later(() => { confetti(); sfx(big ? 'combo' : 'win'); }, delay);
+  if (big) later(confetti, delay + 600);
+  if (tier === 'legendary') { later(confetti, delay + 1200); later(() => sfx('win'), delay + 300); }
+  later(() => speak(rare ? `${wow} Meet ${c.name}!` : `Meet ${c.name}!`), delay);
   $('#coll').onclick = stickerBook;
   $('#map').onclick = map;
 }
@@ -824,6 +839,37 @@ function bossBattle(id) {
   let hp = maxHp, hearts = 3, asked = 0, right = 0;
   gen++;
   playing = true;
+  // Injuries shown so far (0 to 7), spread over the boss's health.
+  const hurt = () => Math.round(((maxHp - hp) * 7) / maxHp);
+  const bossArt = (fresh = false) => bossSvg(id, { hurt: hurt(), fresh, dizzy: hp === 1 });
+
+  // A star flies from Kiko to the boss; resolves when it lands.
+  const throwStar = () => new Promise(resolve => {
+    const from = document.querySelector('.mascot .kiko')?.getBoundingClientRect();
+    const to = $('#boss')?.getBoundingClientRect();
+    if (!from || !to || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return resolve();
+    const star = document.createElement('div');
+    star.className = 'boss-star';
+    star.innerHTML = icon('star-fill');
+    const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
+    Object.assign(star.style, { left: `${x0}px`, top: `${y0}px` });
+    document.body.appendChild(star);
+    requestAnimationFrame(() => {
+      star.style.transform = `translate(${to.left + to.width / 2 - x0}px, ${to.top + to.height / 2 - y0}px) rotate(540deg) scale(1.3)`;
+    });
+    setTimeout(() => { star.remove(); resolve(); }, 380);
+  });
+
+  // Comic impact: a burst word, the damage number and what the boss says.
+  const pop = (cls, html, ms = 900) => {
+    const arena = $('.boss-arena');
+    if (!arena) return;
+    const el = document.createElement('div');
+    el.className = cls;
+    el.innerHTML = html;
+    arena.appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  };
 
   const bar = () => `<header class="topbar boss-top">
     <button class="icon-btn" id="quit" aria-label="Quit">${icon('x')}</button>
@@ -833,7 +879,7 @@ function bossBattle(id) {
 
   const intro = () => {
     show(`${bar()}<div class="screen center boss-intro">
-      <div class="boss-art big">${bossSvg(id)}</div>
+      <div class="boss-art big">${bossArt()}</div>
       <h1 class="title">${boss.name}</h1>
       <p class="big">Answer ${maxHp} questions right to win. You have 3 hearts!</p>
       <button class="btn" id="fight">${icon('sword')} Let's battle!</button>
@@ -844,14 +890,14 @@ function bossBattle(id) {
   };
 
   const next = () => {
-    if (hp <= 0) return end(true);
+    if (hp <= 0) return; // the knock out sequence shows the win
     if (hearts <= 0) return end(false);
     const q = asChoice(skill, BOSS_LEVEL);
     asked++;
     let done = false;
     show(`${bar()}<div class="screen play">
       <div class="boss-arena">
-        <div class="boss-art" id="boss">${bossSvg(id)}</div>
+        <div class="boss-art" id="boss">${bossArt()}</div>
         <div class="boss-hp"><span>${boss.name}</span><div class="hpbar"><i style="width:${(hp / maxHp) * 100}%"></i></div></div>
       </div>
       ${mascot(q.prompt, 'small')}
@@ -872,16 +918,39 @@ function bossBattle(id) {
         right++;
         hp--;
         b.classList.add('right');
-        sfx('hit');
-        bossEl.classList.add('hit');
-        $('.hpbar i').style.width = `${(hp / maxHp) * 100}%`;
-        mascotSay(hp > 0 ? pick(['Pow! Direct hit!', 'Take that!', 'Boom! Keep going!']) : 'Final hit!', 'happy');
-        later(next, 1100);
+        mascotSay(hp > 0 ? pick(['Pow! Direct hit!', 'Take that!', 'Boom! Keep going!', 'Super hit!']) : 'Final hit!', 'happy');
+        const g = gen;
+        throwStar().then(() => {
+          if (g !== gen) return;
+          // Impact: the boss flinches, a new injury pops in, and the health bar drops.
+          sfx('hit');
+          bossEl.innerHTML = bossArt(true);
+          bossEl.classList.remove('hit', 'laugh'); void bossEl.offsetWidth; bossEl.classList.add('hit');
+          const arena = $('.boss-arena');
+          arena.classList.remove('shake-arena'); void arena.offsetWidth; arena.classList.add('shake-arena');
+          $('.hpbar i').style.width = `${(hp / maxHp) * 100}%`;
+          pop('pow', pick(['POW!', 'BAM!', 'BOOM!', 'WHAM!', 'ZAP!']), 700);
+          pop('dmg', '−1', 900);
+          if (hp > 0) {
+            pop('boss-say', hp === 1 ? pick(['I feel dizzy…', 'Stars everywhere!']) : pick(['Ouch!', 'Owie!', 'Aduh!', 'Hey!', 'Not fair!', 'Ow ow ow!']), 1100);
+            later(next, 1400);
+          } else {
+            // Knock out: the boss spins and falls, the crown flies off.
+            later(() => {
+              bossEl.innerHTML = bossSvg(id, { hurt: 7, ko: true });
+              bossEl.classList.remove('hit'); void bossEl.offsetWidth; bossEl.classList.add('ko');
+              pop('pow ko-text', 'K.O.!', 1400);
+              sfx('combo');
+            }, 450);
+            later(() => end(true), 1900);
+          }
+        });
       } else {
         hearts--;
         b.classList.add('wrong');
         sfx('wrong');
-        bossEl.classList.add('laugh');
+        bossEl.classList.remove('hit', 'laugh'); void bossEl.offsetWidth; bossEl.classList.add('laugh');
+        pop('boss-say laughing', pick(['Ha ha!', 'Hehe, missed!', 'Too slow!', 'Wrong!']), 1200);
         $$('.choice').forEach((x, k) => { if (isRight(q.choices[k])) x.classList.add('glow'); });
         const h = $('#hint');
         h.hidden = false;
@@ -897,7 +966,7 @@ function bossBattle(id) {
     const out = finishBoss(p, id, won, right, asked);
     const name = esc(p.name);
     show(`<div class="screen center result">
-      <div class="boss-art big ${won ? 'beaten' : ''}">${bossSvg(id)}</div>
+      <div class="boss-art big ${won ? 'beaten' : ''}">${won ? bossSvg(id, { hurt: 7, ko: true }) : bossArt()}</div>
       ${mascot(won ? `You beat ${boss.name}, ${name}!` : `${boss.name} won this time. Practise and try again!`)}
       ${won ? `<div class="trophy-big">${icon('trophy-fill', 'trophy')}</div>` : ''}
       <p class="earned">+${out.stars} ${STAR}</p>
