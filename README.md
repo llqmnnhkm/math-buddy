@@ -79,7 +79,7 @@ export default {
   icon: 'ruler',            // a name from src/icons.js
   hue: 120,                 // island colour
   gameType: 'choice',       // 'choice' | 'balloon' | 'speed'
-  generate(level) {         // level is 1 to 6
+  generate(level) {         // level is 1 to 10
     return {
       prompt: 'How many grams are in 3 kilograms?',
       speak: 'How many grams are in 3 kilograms?', // optional, for read aloud
