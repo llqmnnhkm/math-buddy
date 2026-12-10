@@ -152,11 +152,13 @@ export function creatureSvg(c, { angry = false, crown = c.crown } = {}) {
 }
 
 /** How likely each kind is to hatch: a common one is 8 times as likely as a legendary one. */
+// `chance` is the share of eggs that hatch each rarity (out of 100). Every egg rolls its
+// rarity first, so an epic or legendary can turn up at any time, even in the first egg.
 export const RARITY = {
-  common: { name: 'Common', weight: 8 },
-  rare: { name: 'Rare', weight: 4 },
-  epic: { name: 'Epic', weight: 2 },
-  legendary: { name: 'Legendary', weight: 1 },
+  common: { name: 'Common', chance: 50 },
+  rare: { name: 'Rare', chance: 28 },
+  epic: { name: 'Epic', chance: 15 },
+  legendary: { name: 'Legendary', chance: 7 },
 };
 
 // Ids are saved in each child's collection, so never rename or remove one.
@@ -272,5 +274,37 @@ export function munchySvg() {
       <ellipse cx="100" cy="142" rx="24" ry="11" fill="#ff7a9c"/>
     </g>
     <path class="mouth-shut" d="M62 120 Q100 146 138 120" stroke="#2d2a32" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* ---------- Hatching egg ---------- */
+// Drawn as two halves split along a zigzag, so the top can fly off when it opens.
+// stage 0 to 3: more cracks with each tap. Light (CSS --glow) shines through the cracks.
+const EGG_SHAPE = `<path d="M60 8C36 8 20 50 20 78c0 26 18 42 40 42s40-16 40-42C100 50 84 8 60 8z" fill="#fff6e0"/>
+  <circle cx="44" cy="44" r="8" fill="#ffb3c7"/><circle cx="78" cy="88" r="11" fill="#9fd8ff"/>
+  <circle cx="46" cy="100" r="7" fill="#b7ef9f"/><circle cx="72" cy="30" r="5" fill="#ffd23f"/>
+  <ellipse cx="42" cy="34" rx="6" ry="12" fill="#fff" opacity=".7" transform="rotate(20 42 34)"/>`;
+const ZIG = [[16, 72], [30, 64], [40, 74], [50, 64], [60, 74], [70, 64], [80, 74], [90, 64], [104, 72]];
+
+export function hatchEggSvg(stage) {
+  const zz = ZIG.map(p => p.join(',')).join(' ');
+  const zzBack = [...ZIG].reverse().map(p => p.join(',')).join(' ');
+  const cracks = [
+    stage >= 1 ? 'M58 30 L62 40 L56 48 L62 56' : '',
+    stage >= 2 ? 'M34 50 L44 58 L38 66' : '',
+    stage >= 2 ? 'M86 46 L76 56 L84 62' : '',
+    stage >= 3 ? `M${zz.replace(/ /g, ' L')}` : '',
+  ].filter(Boolean);
+  const lines = cracks.map(d => `<path class="crack-glow" d="${d}" stroke="var(--glow, #fff3a0)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  return `<svg class="art egg hatching" viewBox="0 -10 120 140" role="img" aria-label="Mystery egg">
+    <defs>
+      <clipPath id="eggTop"><polygon points="0,-30 120,-30 120,72 ${zzBack} 0,72"/></clipPath>
+      <clipPath id="eggBottom"><polygon points="0,72 ${zz} 120,72 120,140 0,140"/></clipPath>
+    </defs>
+    <ellipse cx="60" cy="122" rx="30" ry="5" fill="#000" opacity=".08"/>
+    <ellipse class="egg-light" cx="60" cy="70" rx="44" ry="50" fill="var(--glow, #fff3a0)"/>
+    <g class="egg-bottom" clip-path="url(#eggBottom)">${EGG_SHAPE}${lines}</g>
+    <g class="egg-top" clip-path="url(#eggTop)">${EGG_SHAPE}${lines}</g>
   </svg>`;
 }

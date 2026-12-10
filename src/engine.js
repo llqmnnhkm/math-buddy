@@ -24,7 +24,7 @@ export const BADGES = [
 ];
 
 export const BOSS_REWARD = 15;
-const EGG_NEED = 4; // rounds per egg after the first one (the first needs 2)
+export const EGG_NEED = 3; // rounds per egg after the first one (the first needs 2)
 
 const sum = a => a.reduce((x, y) => x + y, 0);
 
@@ -148,10 +148,17 @@ function crackEgg(p) {
 
 export const eggReady = p => p.egg.cracks >= p.egg.need;
 
-/** Pick a creature, rarer ones less often (RARITY weights). */
-function pickByRarity(list) {
-  let r = Math.random() * sum(list.map(c => RARITY[c.rarity].weight));
-  return list.find(c => (r -= RARITY[c.rarity].weight) < 0) ?? list.at(-1);
+/**
+ * Roll a rarity using the fixed chances, then pick a creature of that rarity from the list.
+ * If the child already has every creature of the rolled rarity, roll again among the rarities
+ * still left, so the chances stay the same for whatever is still to find.
+ */
+export function pickByRarity(list, rand = Math.random) {
+  const tiers = Object.keys(RARITY).filter(r => list.some(c => c.rarity === r));
+  let roll = rand() * sum(tiers.map(r => RARITY[r].chance));
+  const tier = tiers.find(r => (roll -= RARITY[r].chance) < 0) ?? tiers.at(-1);
+  const pool = list.filter(c => c.rarity === tier);
+  return pool[Math.floor(rand() * pool.length)];
 }
 
 /** Hatch a creature the player does not have yet (bonus stars once all are collected). */

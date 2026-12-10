@@ -5,9 +5,9 @@ import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS, setSid
 import { skillsFor, getSkill, asChoice } from './skills/index.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
-  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake, setSidekick,
+  hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake, setSidekick, EGG_NEED,
 } from './engine.js';
-import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg, creatureSvg } from './creatures.js';
+import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg, creatureSvg, hatchEggSvg } from './creatures.js';
 import { fmtNum, shuffle } from './skills/util.js';
 import { columnForm, answerBoxes, fillBoxes, readBoxes, startBox } from './column.js';
 import { icon } from './icons.js';
@@ -708,47 +708,110 @@ function eggLine(egg) {
 
 /* ---------- Hatching ---------- */
 
+// Light colour that shines through the cracks on the last tap, by rarity.
+const GLOW = { common: '#fff3a0', rare: '#7fd1ff', epic: '#c77dff', legendary: '#ffc83d' };
+
+/** Little bits of shell that fly out of the egg on each tap. */
+function shellBits(n, glow) {
+  const box = $('#eggBox');
+  if (!box) return;
+  for (let k = 0; k < n; k++) {
+    const bit = document.createElement('span');
+    bit.className = 'shell-bit';
+    const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 70;
+    bit.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+    bit.style.setProperty('--dy', `${Math.sin(a) * d - 40}px`);
+    bit.style.setProperty('--rot', `${Math.random() * 540 - 270}deg`);
+    if (glow) bit.style.background = glow;
+    box.appendChild(bit);
+    setTimeout(() => bit.remove(), 900);
+  }
+}
+
 function hatchScreen() {
   const p = db.current();
   if (!eggReady(p)) return map();
-  let taps = 0;
+  let taps = 0, busy = false;
   const need = 3;
   show(`<div class="screen center hatch">
     ${mascot('Tap the egg to hatch it!')}
-    <button class="hatch-egg" id="egg" aria-label="Tap the egg">${eggSvg(p.egg.need, p.egg.need)}</button>
-    <p class="muted">Tap ${need} times</p>
+    <div class="egg-box" id="eggBox">
+      <button class="hatch-egg" id="egg" aria-label="Tap the egg">${hatchEggSvg(0)}</button>
+    </div>
+    <div class="tap-dots" id="dots">${[1, 2, 3].map(() => '<i></i>').join('')}</div>
+    <p class="muted" id="tapsLeft">Tap ${need} times</p>
   </div>`, p.mode);
   speak('Tap the egg to hatch it!');
-  $('#egg').onclick = () => {
+
+  const egg = $('#egg');
+  const anim = cls => { egg.classList.remove('wobble1', 'wobble2', 'rumble'); void egg.offsetWidth; egg.classList.add(cls); };
+  egg.onclick = () => {
+    if (busy) return;
     taps++;
-    const egg = $('#egg');
-    egg.classList.remove('shake-egg');
-    void egg.offsetWidth;
-    egg.classList.add('shake-egg');
-    sfx(taps < need ? 'tap' : 'hatch');
-    if (taps < need) { mascotSay(taps === 1 ? 'Something is moving!' : 'Almost there!', 'happy'); return; }
+    $$('#dots i').forEach((d, k) => d.classList.toggle('on', k < taps));
+    if (taps < need) {
+      egg.innerHTML = hatchEggSvg(taps);
+      anim(taps === 1 ? 'wobble1' : 'wobble2');
+      sfx('crack');
+      shellBits(taps * 3);
+      $('#tapsLeft').textContent = `${need - taps} more ${need - taps === 1 ? 'tap' : 'taps'}!`;
+      mascotSay(taps === 1 ? 'Something is moving!' : 'Almost there! One more tap!', 'happy');
+      return;
+    }
+
+    // Last tap: the creature is decided now, and its rarity colours the light in the cracks.
+    busy = true;
     const out = hatchEgg(p);
     const c = out.creature;
-    const rare = c.rarity !== 'common';
-    const wow = { rare: 'Ooh, a rare one!', epic: 'Wow, an epic creature!', legendary: 'WOW! A legendary creature!' }[c.rarity];
-    show(`<div class="screen center hatch">
-      <div class="hatched ${c.rarity}">${creature(c.id)}</div>
-      <span class="rarity big ${c.rarity}">${RARITY[c.rarity].name}</span>
-      <h1 class="title">Meet ${c.name}!</h1>
-      <p class="big">${out.complete ? `You found every creature! +${out.extraStars} bonus stars.` : `${c.name} joined your collection.`}</p>
-      <p class="muted">${p.creatures.length} of ${CREATURES.length} creatures found. A new egg is waiting!</p>
-      ${out.newBadges.map(b => `<div class="badge-new">${icon(b.icon)} New badge: <b>${b.name}</b></div>`).join('')}
-      <div class="row">
-        <button class="btn" id="coll">${icon('egg-crack')} My creatures</button>
-        <button class="btn alt" id="map">${icon('map-trifold')} Back to map</button>
-      </div>
-    </div>`, p.mode);
-    confetti();
-    if (c.rarity === 'epic' || c.rarity === 'legendary') later(confetti, 700);
-    speak(rare ? `${wow} Meet ${c.name}!` : `Meet ${c.name}!`);
-    $('#coll').onclick = stickerBook;
-    $('#map').onclick = map;
+    const special = c.rarity === 'epic' || c.rarity === 'legendary';
+    const glow = GLOW[c.rarity];
+    $('#eggBox').style.setProperty('--glow', glow);
+    egg.innerHTML = hatchEggSvg(3);
+    anim('rumble');
+    egg.classList.add('glowing', c.rarity);
+    $('#tapsLeft').textContent = '';
+    sfx('crack');
+    shellBits(6, glow);
+    if (special) { mascotSay(c.rarity === 'legendary' ? 'Whoa! It is shining gold!' : 'Whoa! It is glowing purple!', 'dance'); sfx('combo'); }
+    else mascotSay('Here it comes!', 'happy');
+
+    // Then a flash, the egg splits open and the creature pops out.
+    const wait = special ? 1500 : 900;
+    later(() => {
+      const flash = document.createElement('div');
+      flash.className = `hatch-flash ${c.rarity}`;
+      flash.style.setProperty('--glow', glow);
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 1200);
+      egg.classList.add('open');
+      sfx('hatch');
+      shellBits(special ? 14 : 8, glow);
+    }, wait);
+    later(() => showHatched(p, out), wait + 650);
   };
+}
+
+function showHatched(p, out) {
+  const c = out.creature;
+  const rare = c.rarity !== 'common';
+  const wow = { rare: 'Ooh, a rare one!', epic: 'Wow, an epic creature!', legendary: 'WOW! A legendary creature!' }[c.rarity];
+  show(`<div class="screen center hatch">
+    <div class="hatched ${c.rarity}">${c.rarity === 'legendary' || c.rarity === 'epic' ? `<span class="rays ${c.rarity}"></span>` : ''}${creature(c.id)}</div>
+    <span class="rarity big ${c.rarity}">${RARITY[c.rarity].name}</span>
+    <h1 class="title">Meet ${c.name}!</h1>
+    <p class="big">${out.complete ? `You found every creature! +${out.extraStars} bonus stars.` : `${c.name} joined your collection.`}</p>
+    <p class="muted">${p.creatures.length} of ${CREATURES.length} creatures found. A new egg is waiting!</p>
+    ${out.newBadges.map(b => `<div class="badge-new">${icon(b.icon)} New badge: <b>${b.name}</b></div>`).join('')}
+    <div class="row">
+      <button class="btn" id="coll">${icon('egg-crack')} My creatures</button>
+      <button class="btn alt" id="map">${icon('map-trifold')} Back to map</button>
+    </div>
+  </div>`, p.mode);
+  confetti();
+  if (c.rarity === 'epic' || c.rarity === 'legendary') later(confetti, 700);
+  speak(rare ? `${wow} Meet ${c.name}!` : `Meet ${c.name}!`);
+  $('#coll').onclick = stickerBook;
+  $('#map').onclick = map;
 }
 
 /* ---------- Boss battles ---------- */
@@ -930,6 +993,7 @@ function stickerBook() {
   </header>
   <div class="screen">
     <h2>Creatures <small>${p.creatures.length}/${CREATURES.length}</small></h2>
+    <p class="muted odds">Every egg is a surprise: ${Object.values(RARITY).map(r => `${r.name} ${r.chance}%`).join(' · ')}</p>
     <div class="creature-grid">
       ${CREATURES.map(c => {
         const own = p.creatures.includes(c.id);
@@ -1243,6 +1307,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 const OLD_AVATAR = { '🐱': 'cat', '🐶': 'dog', '🐰': 'rabbit', '🐼': 'panda', '🦊': 'fox', '🐸': 'frog', '🦁': 'lion', '🐯': 'lion', '🐨': 'bear', '🐵': 'bear', '🐧': 'panda', '🐢': 'frog' };
 db.profiles.forEach(p => {
   upgradeProfile(p);
+  if (p.egg.need > EGG_NEED) p.egg.need = EGG_NEED; // eggs used to need 4 rounds
   if (!ANIMAL_IDS.includes(p.avatar)) p.avatar = OLD_AVATAR[p.avatar] || 'cat';
   const old = p.stickers.filter(s => !STICKERS.includes(s));
   if (old.length) { p.stars += old.length * STICKER_COST; p.stickers = p.stickers.filter(s => STICKERS.includes(s)); }

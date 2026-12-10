@@ -224,7 +224,9 @@ const hatchFirst = () => {
 const firsts = {};
 for (let k = 0; k < 3000; k++) { const r = hatchFirst().rarity; firsts[r] = (firsts[r] || 0) + 1; }
 assert.ok(firsts.common > firsts.rare && firsts.rare > firsts.epic && firsts.epic > (firsts.legendary || 0), `rarer hatches less: ${JSON.stringify(firsts)}`);
-assert.ok((firsts.legendary || 0) < 0.05 * 3000, 'legendary is really rare');
+// Any egg can be a surprise: legendary is rare but real (7% each egg), epic about 15%.
+assert.ok(firsts.legendary > 0.04 * 3000 && firsts.legendary < 0.10 * 3000, `legendary about 7%: ${firsts.legendary}`);
+assert.ok(firsts.epic > 0.10 * 3000 && firsts.epic < 0.20 * 3000, `epic about 15%: ${firsts.epic}`);
 // Every egg is a new creature until the collection is complete.
 const collector = db.addProfile('Collector', 'cat');
 for (let k = 0; k < CREATURES.length; k++) { collector.egg.cracks = collector.egg.need; hatchEgg(collector); }
