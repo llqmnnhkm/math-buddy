@@ -1,6 +1,6 @@
 // Optional cloud sync with Firebase. A parent signs in with Google or with an email and password; every player's progress is
 // kept in Firestore at families/{uid} and merged player by player with each device.
-// Firebase is bundled in src/vendor/firebase.js and only loaded once sync is used.
+// Firebase is bundled in src/vendor/firebase.478d2f18.js and only loaded once sync is used.
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { cloudSnapshot, mergeStates, applyMerged, readBackup, setSaveListener } from './db.js';
 
@@ -24,6 +24,7 @@ const remember = on => { try { on ? localStorage.setItem(SIGNED_IN_KEY, 'on') : 
 /** Plain words for the errors a parent is likely to meet. */
 function explain(err, what = 'Sync') {
   const code = err?.code || '';
+  if (code === 'app/stale') return 'The app is still updating. Close it completely, open it again, then try once more.';
   if (code.includes('popup-closed') || code.includes('cancelled-popup')) return 'Sign in was cancelled.';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'That email and password don\'t match an account. Check them, or tap Create account if this is your first time.';
   if (code.includes('email-already-in-use')) return 'An account with this email already exists. Tap Sign in instead.';
@@ -40,7 +41,7 @@ function explain(err, what = 'Sync') {
 
 async function load() {
   if (fb) return;
-  fb = await import('./vendor/firebase.js');
+  fb = await import('./vendor/firebase.478d2f18.js');
   const app = fb.initializeApp(FIREBASE_CONFIG);
   auth = fb.getAuth(app);
   store = fb.getFirestore(app);
@@ -99,6 +100,7 @@ export async function signInEmail(email, password, create = false) {
   try {
     await load();
     const go = create ? fb.createUserWithEmailAndPassword : fb.signInWithEmailAndPassword;
+    if (typeof go !== 'function') throw Object.assign(new Error(), { code: 'app/stale' });
     await go(auth, email.trim(), password);
     set({ msg: '' });
   } catch (err) {

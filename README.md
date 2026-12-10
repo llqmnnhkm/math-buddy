@@ -104,7 +104,7 @@ Firebase setup (project `mathbuddy-5cbc9`, settings in `src/firebase-config.js`)
 2. **Authentication → Sign-in method:** enable **Google**.
 3. **Authentication → Settings → Authorized domains:** add `llqmnnhkm.github.io`.
 
-The Firebase SDK (auth and Firestore lite, v13.5.0) is bundled in `src/vendor/firebase.js` so the app needs no CDN and only loads it when sync is used. To rebuild it: `npm i firebase esbuild`, then bundle an entry file that re-exports the functions `src/cloud.js` uses (`npx esbuild entry.js --bundle --format=esm --minify --outfile=src/vendor/firebase.js`).
+The Firebase SDK (auth and Firestore lite, v13.5.0) is bundled in `src/vendor/firebase.<hash>.js` (the name changes with each rebuild, so phones never mix an old copy with new code) so the app needs no CDN and only loads it when sync is used. To rebuild it: `npm i firebase esbuild`, then bundle an entry file that re-exports the functions `src/cloud.js` uses (`npx esbuild entry.js --bundle --format=esm --minify --outfile=src/vendor/firebase.js`, rename it to `firebase.<first 8 of its sha256>.js` and update the import in `src/cloud.js` and `FILES` in `sw.js`).
 
 Tests: `node test/skills.test.mjs`, `node test/column.test.mjs`, `node test/sync.test.mjs`.
 
