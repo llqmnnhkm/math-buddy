@@ -94,6 +94,20 @@ export default {
 
 Then import it in `src/skills/index.js`, give it a boss in `BOSSES` in `src/creatures.js`, and add the file to the `FILES` list in `sw.js`. `test/skills.test.mjs` fails if the boss or the `FILES` entry is missing, and checks every question has exactly one right answer among its choices. `src/skills/y5_measure.js` is the full version of this example.
 
+## Cloud sync (Firebase)
+
+Optional. In the Parent corner a parent taps **Sign in with Google**; every player then saves to Firestore at `families/{uid}` a few seconds after each change, and any device signed in to the same account gets the same players. Each player carries an `updated` time, and a sync keeps the newer copy of each player; deleted players stay deleted.
+
+Firebase setup (project `mathbuddy-5cbc9`, settings in `src/firebase-config.js`):
+
+1. **Firestore Database:** create the database, then paste `firestore.rules` into the Rules tab and publish.
+2. **Authentication → Sign-in method:** enable **Google**.
+3. **Authentication → Settings → Authorized domains:** add `llqmnnhkm.github.io`.
+
+The Firebase SDK (auth and Firestore lite, v13.5.0) is bundled in `src/vendor/firebase.js` so the app needs no CDN and only loads it when sync is used. To rebuild it: `npm i firebase esbuild`, then bundle an entry file that re-exports the functions `src/cloud.js` uses (`npx esbuild entry.js --bundle --format=esm --minify --outfile=src/vendor/firebase.js`).
+
+Tests: `node test/skills.test.mjs`, `node test/column.test.mjs`, `node test/sync.test.mjs`.
+
 ## Credits
 
 Interface icons: [Phosphor Icons](https://phosphoricons.com) (MIT License). All other art is original SVG drawn for this app.

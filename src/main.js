@@ -1,4 +1,5 @@
 import { db, save, upgradeProfile, readBackup } from './db.js';
+import { initCloud, signIn, signOutCloud, syncNow, cloudStatus, onCloudStatus } from './cloud.js';
 import { speak, sfx, setSound, soundOn, stopSpeech } from './audio.js';
 import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS } from './fx.js';
 import { skillsFor, getSkill, asChoice } from './skills/index.js';
@@ -1013,6 +1014,29 @@ function parentCard(p) {
   </div>`;
 }
 
+/** The cloud sync card in the Parent corner. */
+function renderCloud() {
+  const box = document.getElementById('cloudBox');
+  if (!box) return;
+  const c = cloudStatus();
+  const when = c.last ? new Date(c.last).toLocaleTimeString('en-MY', { hour: 'numeric', minute: '2-digit' }) : null;
+  box.innerHTML = c.signedIn
+    ? `<h2>${icon('check-fill')} Cloud sync is on</h2>
+      <p class="summary">Signed in as <b>${esc(c.email || 'Google account')}</b>. Progress saves to the cloud a few seconds after each change, and every device signed in to this account shares the same players.</p>
+      <p class="muted" role="status">${c.state === 'working' ? 'Syncing…' : c.state === 'error' ? esc(c.msg) : when ? `Last synced at ${when}.` : ''}</p>
+      <div class="row">
+        <button class="btn small" id="syncNow" ${c.state === 'working' ? 'disabled' : ''}>${icon('arrow-counter-clockwise')} Sync now</button>
+        <button class="btn small alt" id="signOut">Sign out</button>
+      </div>`
+    : `<h2>Cloud sync</h2>
+      <p class="summary">Sign in with Google to save progress online and use the same players on other phones and tablets. Sign in with the same account on each device.</p>
+      ${c.msg ? `<p class="muted" role="status">${esc(c.msg)}</p>` : ''}
+      <div class="row"><button class="btn small" id="signIn" ${c.state === 'working' ? 'disabled' : ''}>Sign in with Google</button></div>`;
+  box.querySelector('#syncNow')?.addEventListener('click', () => syncNow());
+  box.querySelector('#signOut')?.addEventListener('click', () => signOutCloud());
+  box.querySelector('#signIn')?.addEventListener('click', () => signIn());
+}
+
 function parent() {
   const ps = db.profiles;
   show(`<header class="topbar">
@@ -1022,9 +1046,10 @@ function parent() {
   </header>
   <div class="screen parent">
     ${ps.length ? ps.map(parentCard).join('') : '<p class="muted">No players yet.</p>'}
+    <div class="card pcard" id="cloudBox"></div>
     <div class="card pcard">
-      <h2>Backup</h2>
-      <p class="summary">Progress is saved on this device only. Clearing the browser or changing phones loses it, so save a backup file now and then.</p>
+      <h2>Backup file</h2>
+      <p class="summary">${cloudStatus().signedIn ? 'Cloud sync is on, so progress is also saved online. A backup file is an extra copy you keep yourself.' : 'Without cloud sync, progress is saved on this device only. Clearing the browser or changing phones loses it, so save a backup file now and then.'}</p>
       <div class="row">
         <button class="btn small" id="backup" ${ps.length ? '' : 'disabled'}>Save a backup</button>
         <button class="btn small alt" id="restoreBtn">Restore a backup</button>
@@ -1036,6 +1061,8 @@ function parent() {
   </div>`);
   $('#home').onclick = home;
   $('#sound').onclick = () => { setSound(!soundOn()); parent(); };
+  renderCloud();
+  cleanup = onCloudStatus(renderCloud);
   $('#backup').onclick = () => {
     const url = URL.createObjectURL(new Blob([db.backup()], { type: 'application/json' }));
     const day = new Date().toISOString().slice(0, 10);
@@ -1067,7 +1094,7 @@ function parent() {
     const isReset = b.dataset.act === 'reset';
     const what = isReset
       ? `This will erase all of ${name}'s stars, stickers, badges, levels and streak. ${name} will stay as a player.`
-      : `This will remove ${name} and all of their progress from this device.`;
+      : `This will remove ${name} and all of their progress from this device${cloudStatus().signedIn ? ' and from the cloud' : ''}.`;
     confirmTwice({
       title1: isReset ? `Reset ${name}'s progress?` : `Delete ${name}?`,
       body1: what,
@@ -1175,6 +1202,16 @@ db.profiles.forEach(p => {
 });
 
 save();
+initCloud({
+  canApply: () => !playing,
+  // New progress arrived from another device: redraw the screen if it lists players or progress.
+  onChange: () => {
+    if (playing) return;
+    if (document.getElementById('cloudBox')) parent();
+    else if (app.querySelector('.island-grid')) map();
+    else if (app.querySelector('.profile-grid')) home();
+  },
+});
 // Ask the browser not to clear saved progress when space runs low (Chrome/Android honour it).
 if (db.profiles.length) navigator.storage?.persist?.().catch(() => {});
 home();
