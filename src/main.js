@@ -6,6 +6,7 @@ import { skillsFor, getSkill, asChoice } from './skills/index.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
   hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake, setSidekick, EGG_NEED,
+  FEVER_AT, dailyQuests, questText, questsDone, openChest, QUEST_STARS,
 } from './engine.js';
 import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg, creatureSvg, hatchEggSvg } from './creatures.js';
 import { fmtNum, shuffle } from './skills/util.js';
@@ -147,6 +148,7 @@ function map() {
       <small>${ready ? 'Tap to hatch it' : `${left} more ${left === 1 ? 'round' : 'rounds'} to hatch`}</small></span>
       <span class="egg-count">${icon('egg-crack')} ${p.creatures.length}/${CREATURES.length}</span>
     </button>
+    ${questCard(p)}
     ${missed ? `<button class="egg-card practice" id="practice">
       <span class="practice-ic">${icon(PRACTICE.icon)}</span>
       <span class="egg-text"><b>Practise my mistakes</b><small>${missed} ${missed === 1 ? 'question' : 'questions'} to try again</small></span>
@@ -179,6 +181,7 @@ function map() {
   $('#egg').onclick = () => (eggReady(p) ? hatchScreen() : mascotSay(`Finish ${left} more ${left === 1 ? 'round' : 'rounds'} and your egg will hatch!`, 'happy'));
   $$('.boss-btn[data-boss]').forEach(b => b.onclick = () => { sfx('tap'); bossBattle(b.dataset.boss); });
   $('#practice')?.addEventListener('click', () => { sfx('tap'); practise(); });
+  $('#chest')?.addEventListener('click', () => { sfx('tap'); chestScreen(); });
   $('#sound').onclick = () => { setSound(!soundOn()); map(); };
   $('#switch').onclick = () => { db.setMode(p, p.mode === 'pre' ? 'y5' : 'pre'); map(); };
   $$('.island').forEach(b => b.onclick = () => { sfx('tap'); play(b.dataset.id); });
@@ -226,26 +229,45 @@ const progressBar = (skill, i, total) => `<header class="topbar">
 
 /**
  * Combo meter: 3 right in a row on the first try turns on x2 (one bonus star per answer).
- * Every 5 in a row Kiko does a dance.
+ * 5 in a row is Fever Mode: the screen catches fire and every answer gives triple stars
+ * (two bonus stars) until the next miss.
  */
 function comboTracker() {
   let run = 0, bonus = 0, best = 0;
+  const fever = () => run >= FEVER_AT;
   const render = (bump = false) => {
     const el = document.getElementById('combo');
+    document.querySelector('.screen.play')?.classList.toggle('fever', fever());
     if (!el) return;
     el.hidden = run < 3;
-    el.innerHTML = `${icon('fire-fill', 'fire')} x2 <small>${run} in a row</small>`;
+    el.classList.toggle('hot', fever());
+    el.innerHTML = fever()
+      ? `${icon('fire-fill', 'fire')} FEVER x3 <small>${run} in a row</small>`
+      : `${icon('fire-fill', 'fire')} x2 <small>${run} in a row</small>`;
     if (bump) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  };
+  const banner = () => {
+    const b = document.createElement('div');
+    b.className = 'fever-banner';
+    b.innerHTML = `${icon('fire-fill')} FEVER! <small>Triple stars</small>`;
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 1600);
   };
   return {
     render,
     hit(ok) {
-      if (!ok) { run = 0; render(); return; }
+      if (!ok) {
+        if (fever()) mascotSay('Fever over. Get 5 in a row to light it up again!', 'oops');
+        run = 0;
+        render();
+        return;
+      }
       run++;
       best = Math.max(best, run);
-      if (run >= 3) bonus++;
+      if (run >= 3) bonus += fever() ? 2 : 1;
       render(true);
-      if (run % 5 === 0) { sfx('combo'); mascotSay(`${run} in a row! You're on fire!`, 'dance'); }
+      if (run === FEVER_AT) { sfx('fever'); banner(); mascotSay('FEVER MODE! Triple stars!', 'dance'); }
+      else if (run > FEVER_AT && run % 5 === 0) { sfx('combo'); mascotSay(`${run} in a row! Still on fire!`, 'dance'); }
       else if (run === 3) { sfx('combo'); mascotSay('3 in a row! Combo x2!', 'happy'); }
     },
     get bonus() { return bonus; },
@@ -538,6 +560,11 @@ const word2 = id => ({ cookie: 'cookies', apple: 'apples', fish: 'fish' }[id] ||
 // Speed Round: as many answers as possible in 60 seconds.
 function runSpeed(skill, p) {
   const best = p.best[skill.id] || 0;
+  // The ghost replays the best round: the time of each right answer. Older best scores
+  // (from before ghosts) get an even pace instead.
+  const saved = p.ghost[skill.id];
+  const ghost = best ? (Array.isArray(saved) && saved.length === best ? saved : Array.from({ length: best }, (_, k) => Math.round(((k + 1) * 58000) / best))) : null;
+  const goal = best + 1;
   show(`<header class="topbar">
     <button class="icon-btn" id="quit" aria-label="Quit">${icon('x')}</button>
     <div class="who"><span class="skill-ic">${icon(skill.icon)}</span> ${skill.name}</div>
@@ -546,9 +573,14 @@ function runSpeed(skill, p) {
   </header>
   <div class="screen play speed">
     <div class="timer"><i id="tbar"></i></div>
+    ${ghost ? `<div class="race" id="race" aria-label="Race against your ghost">
+      <div class="lane you"><span class="runner" id="you" style="left:0%">${kikoSvg({ ...p.outfit, bg: null, sidekick: null, effect: null })}</span><b class="lane-n">You <i id="youN">0</i></b></div>
+      <div class="lane ghost"><span class="runner ghost-kiko" id="ghost" style="left:0%">${kikoSvg({ ...p.outfit, bg: null, sidekick: null, effect: null })}</span><b class="lane-n">Ghost <i id="ghostN">0</i></b></div>
+      <span class="finish" title="Beat this">${icon('trophy-fill', 'trophy')} ${goal}</span>
+    </div>` : ''}
     <div class="score">Score <b id="score">0</b> <span id="tleft">60s</span></div>
     <div class="question" id="q">
-      ${mascot('Answer as many as you can in 60 seconds. Ready?', 'small')}
+      ${mascot(ghost ? `Your ghost scored ${best}. Can you beat it? Get ${goal} to win the race!` : 'Answer as many as you can in 60 seconds. Ready? Your best round becomes a ghost to race next time!', 'small')}
       <button class="btn" id="start">Start! ${icon('lightning')}</button>
     </div>
     <div class="col-note" id="note"></div>
@@ -557,6 +589,30 @@ function runSpeed(skill, p) {
   bindQuit();
 
   let score = 0, wrongN = 0, q = null, running = false, lock = false, timer = null, end = 0;
+  let start = 0, ghostN = 0, ahead = false, beat = false;
+  const times = []; // when each right answer came, for the next ghost
+  const pos = n => `${Math.min(1, n / goal) * 88}%`;
+  const toast = text => {
+    const race = $('#race');
+    if (!race) return;
+    const t = document.createElement('div');
+    t.className = 'race-toast';
+    t.textContent = text;
+    race.appendChild(t);
+    setTimeout(() => t.remove(), 1500);
+  };
+  const updateRace = () => {
+    if (!ghost) return;
+    const now = Date.now() - start;
+    while (ghostN < ghost.length && ghost[ghostN] <= now) ghostN++;
+    $('#ghost').style.left = pos(ghostN);
+    $('#ghostN').textContent = ghostN;
+    $('#you').style.left = pos(score);
+    $('#youN').textContent = score;
+    const lead = score > ghostN;
+    if (lead !== ahead && score > 0) { ahead = lead; $('#race').classList.toggle('ahead', lead); if (lead) { toast('You passed your ghost!'); sfx('whoosh'); } else toast('Ghost is ahead!'); }
+    if (!beat && score >= goal) { beat = true; $('#race').classList.add('won'); toast('You beat your ghost!'); sfx('combo'); }
+  };
   // Answer boxes by place value: vals[0] = ones, vals[1] = tens, ...
   let vals = [], boxes = 0, active = 0, rtl = true;
   const combo = comboTracker();
@@ -605,7 +661,9 @@ function runSpeed(skill, p) {
     lock = true;
     if (ok) {
       score++;
+      times.push(Math.round((Date.now() - start) / 100) * 100);
       $('#score').textContent = score;
+      updateRace();
       sfx('right');
       fillBoxes(qEl, q.answer, 'ok');
       later(() => { lock = false; if (running) newQ(); }, 300);
@@ -651,16 +709,19 @@ function runSpeed(skill, p) {
 
   $('#start').onclick = () => {
     running = true;
-    end = Date.now() + 60000;
+    start = Date.now();
+    end = start + 60000;
     newQ();
     timer = setInterval(() => {
+      updateRace();
       const left = Math.max(0, end - Date.now());
       $('#tbar').style.width = `${left / 600}%`;
       $('#tleft').textContent = `${Math.ceil(left / 1000)}s`;
       if (left <= 0) {
         running = false;
         clearInterval(timer);
-        result(skill, p, { correct: score, total: score + wrongN, speed: true, bonus: combo.bonus, bestCombo: combo.best });
+        if (score > best) p.ghost[skill.id] = times;
+        result(skill, p, { correct: score, total: score + wrongN, speed: true, bonus: combo.bonus, bestCombo: combo.best, beatGhost: !!ghost && score > best });
       }
     }, 100);
   };
@@ -679,7 +740,9 @@ function result(skill, p, r) {
     <div class="rating">${[1, 2, 3].map(k => `<span class="${k <= out.rating ? 'on' : ''}" style="animation-delay:${k * 0.25}s">${icon('star-fill')}</span>`).join('')}</div>
     <p class="big">${r.speed ? `${r.correct} correct in 60 seconds!` : `${r.correct} of ${r.total} right on the first try`}</p>
     <p class="earned">+${out.stars} ${STAR}</p>
-    ${out.bonus ? `<p class="bonus-line">${icon('fire-fill', 'fire')} Includes +${out.bonus} combo bonus</p>` : ''}
+    ${out.bonus ? `<p class="bonus-line">${icon('fire-fill', 'fire')} Includes +${out.bonus} ${(r.bestCombo || 0) >= FEVER_AT ? 'combo and fever' : 'combo'} bonus</p>` : ''}
+    ${r.beatGhost ? `<div class="badge-new">${icon('lightning')} You beat your ghost!</div>` : ''}
+    ${questLines(out.quests)}
     ${eggLine(out.egg)}
     ${out.newBest ? `<div class="badge-new">${icon('trophy-fill', 'trophy')} New best score!</div>` : ''}
     ${out.newBadges.map(b => `<div class="badge-new">${icon(b.icon)} New badge: <b>${b.name}</b></div>`).join('')}
@@ -694,6 +757,96 @@ function result(skill, p, r) {
   sfx('win');
   confetti();
   speak(msg);
+}
+
+/* ---------- Daily quests ---------- */
+
+/** A treasure chest; the lid swings open with the `open` class. */
+const chestSvg = () => `<svg class="chest" viewBox="0 0 140 130" aria-hidden="true">
+  <defs><linearGradient id="chWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c47a3a"/><stop offset="1" stop-color="#8a4f22"/></linearGradient></defs>
+  <g class="chest-glow"><circle cx="70" cy="62" r="46" fill="#ffe680" opacity=".75"/></g>
+  <rect x="16" y="62" width="108" height="58" rx="8" fill="url(#chWood)" stroke="#5e3414" stroke-width="3"/>
+  <rect x="16" y="78" width="108" height="8" fill="#5e3414" opacity=".25"/>
+  <rect x="30" y="62" width="10" height="58" fill="#ffc83d" stroke="#b8860b" stroke-width="2"/>
+  <rect x="100" y="62" width="10" height="58" fill="#ffc83d" stroke="#b8860b" stroke-width="2"/>
+  <g class="lid">
+    <path d="M16 64 V44 Q16 16 70 16 Q124 16 124 44 V64 Z" fill="url(#chWood)" stroke="#5e3414" stroke-width="3"/>
+    <path d="M30 64 V40 Q30 22 35 20 L40 19 V64 Z M100 64 V19 L105 20 Q110 22 110 40 V64 Z" fill="#ffc83d" stroke="#b8860b" stroke-width="2"/>
+  </g>
+  <rect x="60" y="56" width="20" height="22" rx="4" fill="#ffc83d" stroke="#b8860b" stroke-width="2"/>
+  <circle cx="70" cy="65" r="3.5" fill="#5e3414"/><rect x="68.5" y="66" width="3" height="7" fill="#5e3414"/>
+</svg>`;
+
+function questCard(p) {
+  const q = dailyQuests(p);
+  const done = q.list.filter(x => x.have >= x.need).length;
+  const all = questsDone(q);
+  return `<div class="quest-card ${all && !q.claimed ? 'ready' : ''}">
+    <div class="quest-head">
+      <span class="quest-chest">${chestSvg()}</span>
+      <span class="egg-text"><b>Daily quests</b><small>${q.claimed ? 'Chest opened! New quests tomorrow.' : all ? 'All done! Open your chest.' : `${done} of 3 done`}</small></span>
+    </div>
+    <ul class="quest-list">
+      ${q.list.map(x => {
+        const ok = x.have >= x.need;
+        return `<li class="${ok ? 'done' : ''}">
+          <span class="q-tick">${icon(ok ? 'check-fill' : 'star')}</span>
+          <span class="q-text">${questText(p, x)}</span>
+          ${x.need > 1 ? `<span class="q-num">${x.have}/${x.need}</span>` : ''}
+          ${x.need > 1 && !ok ? `<span class="mbar"><i style="width:${(x.have / x.need) * 100}%"></i></span>` : ''}
+        </li>`;
+      }).join('')}
+    </ul>
+    ${all && !q.claimed ? `<button class="btn chest-btn" id="chest">${icon('treasure-chest')} Open your chest!</button>` : ''}
+  </div>`;
+}
+
+const questLines = list => (list || []).map(t => `<div class="badge-new quest-new">${icon('check-fill')} Quest done: <b>${t}</b></div>`).join('');
+
+function chestScreen() {
+  const p = db.current();
+  const q = dailyQuests(p);
+  if (q.claimed || !questsDone(q)) return map();
+  gen++;
+  show(`<div class="screen center chest-screen">
+    ${mascot('You finished every quest today! Tap the chest to open it.')}
+    <button class="chest-big" id="open" aria-label="Open the chest">${chestSvg()}</button>
+    <div id="loot"></div>
+  </div>`, p.mode);
+  speak('You finished every quest today! Tap the chest to open it.');
+  let opened = false;
+  $('#open').onclick = () => {
+    if (opened) return;
+    opened = true;
+    const out = openChest(p);
+    const box = $('#open');
+    box.classList.add('opening');
+    sfx('crack');
+    later(() => {
+      box.classList.add('open');
+      sfx('chest');
+      confetti();
+      // Stars fly out of the chest.
+      for (let k = 0; k < 10; k++) {
+        const st = document.createElement('span');
+        st.className = 'chest-star';
+        st.innerHTML = icon('star-fill');
+        st.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 260)}px`);
+        st.style.setProperty('--dy', `${Math.round(-90 - Math.random() * 140)}px`);
+        st.style.animationDelay = `${k * 40}ms`;
+        box.appendChild(st);
+      }
+      mascotSay(`Treasure! +${out.stars} stars!`, 'dance');
+      speak(`Treasure! You got ${out.stars} stars!`);
+      $('#loot').innerHTML = `<p class="earned">+${out.stars} ${STAR}</p>
+        <p class="big">Your egg cracked a little more too!</p>
+        ${eggLine(out.egg)}
+        ${out.newBadges.map(b => `<div class="badge-new">${icon(b.icon)} New badge: <b>${b.name}</b></div>`).join('')}
+        <div class="row"><button class="btn" id="map">${icon('map-trifold')} Back to map</button></div>`;
+      $('#map').onclick = map;
+      $('#hatch')?.addEventListener('click', hatchScreen);
+    }, 700);
+  };
 }
 
 function eggLine(egg) {
@@ -831,12 +984,24 @@ function showHatched(p, out) {
 
 /* ---------- Boss battles ---------- */
 
+// Sidekick power: each rarity has its own move. Epic and legendary hit twice as hard.
+const POWERS = {
+  common: { name: 'Bonk Bounce', dmg: 1 },
+  rare: { name: 'Bubble Blast', dmg: 1 },
+  epic: { name: 'Spin Dash', dmg: 2 },
+  legendary: { name: 'Mega Star Beam', dmg: 2 },
+};
+const POWER_NEED = 3; // right answers to charge the power (once per battle)
+
 function bossBattle(id) {
   const skill = getSkill(id);
   const p = db.current();
   const boss = BOSSES[id];
   const maxHp = p.mode === 'pre' ? 5 : 8;
   let hp = maxHp, hearts = 3, asked = 0, right = 0;
+  const side = CREATURES.find(c => c.id === p.outfit.sidekick && p.creatures.includes(c.id));
+  const power = side ? POWERS[side.rarity] : null;
+  let charge = 0, powerUsed = false, busy = false, queued = false;
   gen++;
   playing = true;
   // Injuries shown so far (0 to 7), spread over the boss's health.
@@ -877,17 +1042,167 @@ function bossBattle(id) {
     <div class="who">${icon('sword')} Boss</div>
   </header>`;
 
+  const powerReady = () => power && !powerUsed && charge >= POWER_NEED;
+  const meter = () => {
+    if (!power) return '';
+    if (powerUsed) return `<div class="power-meter used"><span class="pm-art">${creatureSvg(side)}</span><small>${side.name} used ${power.name}!</small></div>`;
+    if (powerReady()) return `<button class="power-btn r-${side.rarity}" id="power"><span class="pm-art">${creatureSvg(side)}</span><b>${power.name}!</b><small>Tap to let ${side.name} attack</small></button>`;
+    return `<div class="power-meter"><span class="pm-art">${creatureSvg(side)}</span><small>${side.name}'s power</small>
+      <span class="pips">${Array.from({ length: POWER_NEED }, (_, k) => `<i class="${k < charge ? 'on' : ''}"></i>`).join('')}</span></div>`;
+  };
+  const refreshMeter = () => {
+    const el = $('#meter');
+    if (!el) return;
+    el.innerHTML = meter();
+    $('#power')?.addEventListener('click', usePower);
+  };
+
   const intro = () => {
+    const tip = power
+      ? `<p class="power-tip"><span class="pm-art">${creatureSvg(side)}</span> ${side.name} is your sidekick! Get ${POWER_NEED} right and ${side.name} can use <b>${power.name}</b>.</p>`
+      : p.creatures.length ? `<p class="power-tip">${icon('sparkle')} Pick a sidekick in Kiko's closet and it will help you in boss battles!</p>` : '';
     show(`${bar()}<div class="screen center boss-intro">
       <div class="boss-art big">${bossArt()}</div>
       <h1 class="title">${boss.name}</h1>
       <p class="big">Answer ${maxHp} questions right to win. You have 3 hearts!</p>
+      ${tip}
       <button class="btn" id="fight">${icon('sword')} Let's battle!</button>
     </div>`, p.mode, true);
     bindQuit();
     speak(`${boss.name} wants to battle! Answer ${maxHp} questions right to win.`);
     $('#fight').onclick = next;
   };
+
+  // The boss takes damage: flinch, new injury, health bar drops, then knock out at zero.
+  const damage = (n, after) => {
+    const bossEl = $('#boss');
+    if (!bossEl) return;
+    hp = Math.max(0, hp - n);
+    sfx('hit');
+    bossEl.innerHTML = bossArt(true);
+    bossEl.classList.remove('hit', 'laugh'); void bossEl.offsetWidth; bossEl.classList.add('hit');
+    const arena = $('.boss-arena');
+    arena.classList.remove('shake-arena'); void arena.offsetWidth; arena.classList.add('shake-arena');
+    $('.hpbar i').style.width = `${(hp / maxHp) * 100}%`;
+    pop('pow', n > 1 ? pick(['MEGA!', 'KABOOM!', 'SUPER!']) : pick(['POW!', 'BAM!', 'BOOM!', 'WHAM!', 'ZAP!']), 700);
+    pop('dmg', `−${n}`, 900);
+    if (hp > 0) {
+      pop('boss-say', hp === 1 ? pick(['I feel dizzy…', 'Stars everywhere!']) : pick(['Ouch!', 'Owie!', 'Aduh!', 'Hey!', 'Not fair!', 'Ow ow ow!']), 1100);
+      after?.();
+    } else {
+      // Knock out: the boss spins and falls, the crown flies off.
+      later(() => {
+        bossEl.innerHTML = bossSvg(id, { hurt: 7, ko: true });
+        bossEl.classList.remove('hit'); void bossEl.offsetWidth; bossEl.classList.add('ko');
+        pop('pow ko-text', 'K.O.!', 1400);
+        sfx('combo');
+      }, 450);
+      later(() => end(true), 1900);
+    }
+  };
+
+  // The sidekick leaps out of Kiko's corner and attacks with its rarity's move.
+  function usePower() {
+    if (!powerReady()) return;
+    // Tapped while Kiko's star is still flying: attack as soon as the next question shows.
+    if (busy) { queued = true; $('#power')?.classList.add('queued'); return; }
+    queued = false;
+    busy = true;
+    powerUsed = true;
+    const g = gen;
+    sfx('power');
+    mascotSay(`Go, ${side.name}! ${power.name}!`, 'dance');
+    speak(`Go ${side.name}! ${power.name}!`);
+    refreshMeter();
+    const arena = $('.boss-arena');
+    const to = $('#boss').getBoundingClientRect();
+    const from = (document.querySelector('.mascot .kiko .sidekick') || document.querySelector('.mascot .kiko')).getBoundingClientRect();
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const flash = document.createElement('div');
+    flash.className = `power-flash r-${side.rarity}`;
+    flash.innerHTML = `<b>${power.name}!</b>`;
+    document.body.appendChild(flash);
+    const hero = document.createElement('div');
+    hero.className = `power-hero r-${side.rarity}`;
+    hero.innerHTML = creatureSvg(side);
+    const x0 = from.left + from.width / 2, y0 = from.top + from.height / 2;
+    const dx = to.left + to.width / 2 - x0, dy = to.top + to.height / 2 - y0;
+    Object.assign(hero.style, { left: `${x0}px`, top: `${y0}px` });
+    document.body.appendChild(hero);
+    const move = {
+      // Hops in three bounces and bonks the boss on the head.
+      common: [
+        { transform: 'translate(-50%,-50%) scale(.6)' },
+        { transform: `translate(calc(-50% + ${dx * 0.33}px), calc(-50% + ${dy * 0.33 - 70}px)) scale(1)`, offset: 0.25 },
+        { transform: `translate(calc(-50% + ${dx * 0.55}px), calc(-50% + ${dy * 0.55}px)) scale(1)`, offset: 0.45 },
+        { transform: `translate(calc(-50% + ${dx * 0.8}px), calc(-50% + ${dy * 0.8 - 80}px)) scale(1.1)`, offset: 0.7 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy - 30}px)) scale(1.2, .8)`, offset: 0.9 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy - 60}px)) scale(1)` },
+      ],
+      // Floats up beside the boss and blows a stream of bubbles.
+      rare: [
+        { transform: 'translate(-50%,-50%) scale(.6)' },
+        { transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.45 - 40}px)) scale(1.1)`, offset: 0.5 },
+        { transform: `translate(calc(-50% + ${dx * 0.45}px), calc(-50% + ${dy * 0.45 - 46}px)) scale(1.15)` },
+      ],
+      // Spins into a glowing ball and dashes through the boss.
+      epic: [
+        { transform: 'translate(-50%,-50%) scale(.6) rotate(0)' },
+        { transform: 'translate(-50%,calc(-50% - 30px)) scale(.9) rotate(360deg)', offset: 0.3 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(1) rotate(1440deg)`, offset: 0.75 },
+        { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy - 50}px)) scale(1) rotate(1800deg)` },
+      ],
+      // Rises up glowing, then fires a golden beam.
+      legendary: [
+        { transform: 'translate(-50%,-50%) scale(.6)' },
+        { transform: 'translate(-50%,calc(-50% - 90px)) scale(1.4)', offset: 0.55 },
+        { transform: 'translate(-50%,calc(-50% - 96px)) scale(1.5)' },
+      ],
+    }[side.rarity];
+    const ms = { common: 1100, rare: 800, epic: 1000, legendary: 1000 }[side.rarity];
+    if (!reduced) hero.animate(move, { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+    const shots = () => {
+      const h = hero.getBoundingClientRect();
+      const sx = h.left + h.width / 2, sy = h.top + h.height / 2;
+      if (side.rarity === 'rare') {
+        for (let k = 0; k < 9; k++) {
+          const b = document.createElement('span');
+          b.className = 'power-bubble';
+          Object.assign(b.style, { left: `${sx}px`, top: `${sy}px`, width: `${10 + (k % 3) * 8}px`, height: `${10 + (k % 3) * 8}px` });
+          document.body.appendChild(b);
+          b.animate([
+            { transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 },
+            { transform: `translate(calc(-50% + ${to.left + to.width / 2 - sx + (k % 3 - 1) * 20}px), calc(-50% + ${to.top + to.height / 2 - sy + (k % 2 ? 14 : -14)}px)) scale(1)`, opacity: 0.9 },
+          ], { duration: 420, delay: k * 55, easing: 'ease-in', fill: 'forwards' });
+          setTimeout(() => b.remove(), 420 + k * 55 + 50);
+        }
+      } else if (side.rarity === 'legendary') {
+        const beam = document.createElement('div');
+        beam.className = 'power-beam';
+        const bx = to.left + to.width / 2 - sx, by = to.top + to.height / 2 - sy;
+        Object.assign(beam.style, { left: `${sx}px`, top: `${sy}px`, width: `${Math.hypot(bx, by)}px`, transform: `rotate(${Math.atan2(by, bx)}rad)` });
+        document.body.appendChild(beam);
+        setTimeout(() => beam.remove(), 700);
+        const ring = document.createElement('div');
+        ring.className = 'power-ring';
+        arena.appendChild(ring);
+        setTimeout(() => ring.remove(), 800);
+      }
+    };
+    const shotAt = { common: 0, rare: ms, epic: 0, legendary: ms };
+    const hitAt = { common: ms * 0.9, rare: ms + 560, epic: ms * 0.75, legendary: ms + 220 }[side.rarity];
+    if (shotAt[side.rarity]) setTimeout(() => { if (g === gen) shots(); }, shotAt[side.rarity]);
+    setTimeout(() => {
+      if (g !== gen) return;
+      damage(power.dmg, () => { busy = false; });
+      if (power.dmg > 1) { const a = $('.boss-arena'); a?.classList.add('mega-shake'); setTimeout(() => a?.classList.remove('mega-shake'), 600); }
+    }, reduced ? 200 : hitAt);
+    setTimeout(() => {
+      flash.remove();
+      if (!reduced) hero.animate([{ opacity: 1 }, { opacity: 0, transform: `${getComputedStyle(hero).transform} translateY(-20px)` }], { duration: 300, fill: 'forwards' });
+      setTimeout(() => hero.remove(), 320);
+    }, (reduced ? 200 : hitAt) + 450);
+  }
 
   const next = () => {
     if (hp <= 0) return; // the knock out sequence shows the win
@@ -900,6 +1215,7 @@ function bossBattle(id) {
         <div class="boss-art" id="boss">${bossArt()}</div>
         <div class="boss-hp"><span>${boss.name}</span><div class="hpbar"><i style="width:${(hp / maxHp) * 100}%"></i></div></div>
       </div>
+      <div id="meter">${meter()}</div>
       ${mascot(q.prompt, 'small')}
       ${q.visual ? `<div class="visual">${q.visual}</div>` : ''}
       <div class="choices ${q.choiceClass || ''}">
@@ -908,42 +1224,30 @@ function bossBattle(id) {
       <div class="hint" id="hint" hidden></div>
     </div>`, p.mode, true);
     bindQuit();
+    $('#power')?.addEventListener('click', usePower);
+    if (queued) later(usePower, 350);
     speak(q.speak || q.prompt);
     const isRight = c => String(c.value ?? c) === String(q.answer);
     $$('.choice').forEach(b => b.onclick = () => {
-      if (done) return;
+      if (done || busy) return;
       done = true;
       const bossEl = $('#boss');
       if (isRight(q.choices[+b.dataset.k])) {
         right++;
-        hp--;
         b.classList.add('right');
-        mascotSay(hp > 0 ? pick(['Pow! Direct hit!', 'Take that!', 'Boom! Keep going!', 'Super hit!']) : 'Final hit!', 'happy');
+        mascotSay(hp > 1 ? pick(['Pow! Direct hit!', 'Take that!', 'Boom! Keep going!', 'Super hit!']) : 'Final hit!', 'happy');
+        if (power && !powerUsed && charge < POWER_NEED) {
+          charge++;
+          refreshMeter();
+          if (powerReady()) { sfx('power'); later(() => mascotSay(`${side.name}'s power is ready! Tap it!`, 'dance'), 600); }
+        }
         const g = gen;
+        busy = true;
         throwStar().then(() => {
           if (g !== gen) return;
-          // Impact: the boss flinches, a new injury pops in, and the health bar drops.
-          sfx('hit');
-          bossEl.innerHTML = bossArt(true);
-          bossEl.classList.remove('hit', 'laugh'); void bossEl.offsetWidth; bossEl.classList.add('hit');
-          const arena = $('.boss-arena');
-          arena.classList.remove('shake-arena'); void arena.offsetWidth; arena.classList.add('shake-arena');
-          $('.hpbar i').style.width = `${(hp / maxHp) * 100}%`;
-          pop('pow', pick(['POW!', 'BAM!', 'BOOM!', 'WHAM!', 'ZAP!']), 700);
-          pop('dmg', '−1', 900);
-          if (hp > 0) {
-            pop('boss-say', hp === 1 ? pick(['I feel dizzy…', 'Stars everywhere!']) : pick(['Ouch!', 'Owie!', 'Aduh!', 'Hey!', 'Not fair!', 'Ow ow ow!']), 1100);
-            later(next, 1400);
-          } else {
-            // Knock out: the boss spins and falls, the crown flies off.
-            later(() => {
-              bossEl.innerHTML = bossSvg(id, { hurt: 7, ko: true });
-              bossEl.classList.remove('hit'); void bossEl.offsetWidth; bossEl.classList.add('ko');
-              pop('pow ko-text', 'K.O.!', 1400);
-              sfx('combo');
-            }, 450);
-            later(() => end(true), 1900);
-          }
+          // If the sidekick already finished the boss, the star has nothing left to hit.
+          if (hp <= 0) return;
+          damage(1, () => later(() => { busy = false; next(); }, 1400));
         });
       } else {
         hearts--;
@@ -973,6 +1277,7 @@ function bossBattle(id) {
       ${won && out.firstWin ? `<p class="big">You won the ${skill.name} trophy!</p>` : ''}
       ${eggLine(out.egg)}
       ${out.newBadges.map(b => `<div class="badge-new">${icon(b.icon)} New badge: <b>${b.name}</b></div>`).join('')}
+      ${questLines(out.quests)}
       <div class="row">
         <button class="btn" id="again">${icon('arrow-counter-clockwise')} ${won ? 'Battle again' : 'Try again'}</button>
         <button class="btn alt" id="map">${icon('map-trifold')} Back to map</button>

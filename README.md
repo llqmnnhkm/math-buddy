@@ -17,8 +17,10 @@ It is an offline first PWA with no login. Progress is saved on the device, and i
 * Stars, a sticker book, badges, a forgiving daily streak and confetti
 * **Feed the Monster** (age 5): drag or tap snacks into Munchy's mouth, then tap Done. Tummy ten frame and counting aloud at first; later levels count on and mix two snacks
 * **Mystery eggs:** every round cracks the egg; it hatches into one of 24 original creatures to collect: common, rare, epic and legendary. Ones not found yet stay a mystery "?"
-* **Combo meter:** 3 right in a row turns on x2 (bonus stars); every 5 in a row Kiko dances
-* **Boss battles:** reach level 3 on an island to fight its boss (3 hearts, win a trophy and 15 stars). Every hit throws a star from Kiko, with a POW!, a damage number and the boss saying "Ouch!" or "Aduh!"; the boss collects lebam, plasters, a bump and a black eye, its crown tips over, it goes dizzy on its last hit and is knocked out with a K.O.!
+* **Combo meter and Fever Mode:** 3 right in a row turns on x2 (bonus stars). 5 in a row starts Fever Mode: the screen catches fire, a big FEVER! banner pops up and every answer gives triple stars until the next miss
+* **Daily quests:** three small missions each day (for example "Play 3 different islands", "Get 20 right on the first try", "Win a boss battle"). Finish all three to open a treasure chest with 15 stars and an extra crack on the egg. Each mode has its own quests
+* **Beat Your Ghost:** in the Speed Round a see through ghost Kiko replays your best round, answer by answer, in a race lane above the sum. Pass it, then reach the trophy flag to set a new record and a new ghost
+* **Boss battles:** reach level 3 on an island to fight its boss (3 hearts, win a trophy and 15 stars). Every hit throws a star from Kiko, with a POW!, a damage number and the boss saying "Ouch!" or "Aduh!"; the boss collects lebam, plasters, a bump and a black eye, its crown tips over, it goes dizzy on its last hit and is knocked out with a K.O.! A hatched sidekick (chosen in Kiko's closet) charges up after 3 right answers and can be tapped once per battle for a special attack: Bonk Bounce (common), Bubble Blast (rare), Spin Dash (epic, 2 damage) or Mega Star Beam (legendary, 2 damage)
 * **Kiko's Closet:** spend stars on fur colours (up to rainbow and galaxy), face styles, hats (including a songkok), glasses, neckwear, held items, backgrounds and sparkle effects, and pick any hatched creature as Kiko's sidekick
 * Hints after 2 wrong tries, with the correct answer highlighted
 * No emoji: hand drawn SVG art in Kiko's style (avatars, counting items, stickers), ten frame counters for counting and adding, and Phosphor line icons for the interface
@@ -35,7 +37,7 @@ python3 -m http.server 8000
 
 Opening `index.html` directly from disk will not work, because ES modules need a server.
 
-Tests run with Node 22 or newer: `node test/column.test.mjs` (Speed Round answer boxes) and `node test/skills.test.mjs` (every island's questions, backup files, streaks). No output means they passed.
+Tests run with Node 22 or newer: `node test/column.test.mjs` (Speed Round answer boxes), `node test/skills.test.mjs` (every island's questions, backup files, streaks) and `node test/quests.test.mjs` (daily quests, the chest, ghost records). No output means they passed.
 
 ## Deploy to GitHub Pages
 
@@ -106,7 +108,7 @@ Firebase setup (project `mathbuddy-5cbc9`, settings in `src/firebase-config.js`)
 
 The Firebase SDK (auth and Firestore lite, v13.5.0) is bundled in `src/vendor/firebase.<hash>.js` (the name changes with each rebuild, so phones never mix an old copy with new code) so the app needs no CDN and only loads it when sync is used. To rebuild it: `npm i firebase esbuild`, then bundle an entry file that re-exports the functions `src/cloud.js` uses (`npx esbuild entry.js --bundle --format=esm --minify --outfile=src/vendor/firebase.js`, rename it to `firebase.<first 8 of its sha256>.js` and update the import in `src/cloud.js` and `FILES` in `sw.js`).
 
-Tests: `node test/skills.test.mjs`, `node test/column.test.mjs`, `node test/sync.test.mjs`.
+Tests: `node test/skills.test.mjs`, `node test/column.test.mjs`, `node test/sync.test.mjs`, `node test/quests.test.mjs`.
 
 ## Credits
 

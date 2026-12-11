@@ -91,6 +91,8 @@ const freshProgress = () => ({
   streak: { count: 0, last: null }, sessions: [],
   egg: { cracks: 0, need: 2 }, creatures: [], trophies: {}, outfit: {}, closet: [],
   mistakes: {}, // "skillId:level" -> how many to practise
+  quests: {}, // mode -> today's daily quests
+  ghost: {}, // Speed Round island -> times (ms) of each right answer in the best round
 });
 
 /** Fill in fields added in later versions so older saved players keep working. */

@@ -68,6 +68,10 @@ export function sfx(kind) {
       case 'combo': [784, 988, 1175].forEach((f, i) => tone(f, t + i * 0.07, 0.12, 'triangle', 0.14)); break;
       case 'hit': tone(180, t, 0.12, 'square', 0.12); tone(660, t + 0.06, 0.12, 'sine', 0.16); break;
       case 'hatch': tone(300, t, 0.08, 'square', 0.08); [523, 784, 1047, 1319].forEach((f, i) => tone(f, t + 0.1 + i * 0.1, 0.25)); break;
+      case 'fever': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.06, 0.16, 'sawtooth', 0.07)); break;
+      case 'chest': [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * 0.08, 0.2, 'triangle', 0.13)); break;
+      case 'power': tone(200, t, 0.35, 'sawtooth', 0.06); [400, 600, 800, 1200].forEach((f, i) => tone(f, t + 0.05 + i * 0.07, 0.12, 'square', 0.05)); break;
+      case 'whoosh': tone(900, t, 0.08, 'sine', 0.08); tone(500, t + 0.06, 0.1, 'sine', 0.06); break;
       default: break;
     }
   } catch { /* audio not available */ }

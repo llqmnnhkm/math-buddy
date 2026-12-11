@@ -21,9 +21,13 @@ export const BADGES = [
   { id: 'hatch', icon: 'egg-crack', name: 'Egg Hatcher', desc: 'Hatch your first creature' },
   { id: 'boss', icon: 'sword', name: 'Boss Beater', desc: 'Beat an island boss' },
   { id: 'dress', icon: 'coat-hanger', name: 'Dress Up', desc: 'Buy an outfit for Kiko' },
+  { id: 'fever', icon: 'fire-fill', name: 'Fever!', desc: 'Reach Fever Mode' },
+  { id: 'quest', icon: 'treasure-chest', name: 'Quest Hero', desc: 'Open a daily quest chest' },
+  { id: 'ghost', icon: 'lightning', name: 'Ghost Buster', desc: 'Beat your ghost in a Speed Round' },
 ];
 
 export const BOSS_REWARD = 15;
+export const FEVER_AT = 5; // right in a row on the first try for Fever Mode (triple stars)
 export const EGG_NEED = 3; // rounds per egg after the first one (the first needs 2)
 
 const sum = a => a.reduce((x, y) => x + y, 0);
@@ -106,6 +110,8 @@ function checkBadges(p, r) {
   if (p.stickers.length >= 5) give('stickers5');
   if ((r.bestCombo || 0) >= 5) give('combo5');
   if (r.boss && r.won) give('boss');
+  if ((r.bestCombo || 0) >= FEVER_AT) give('fever');
+  if (r.beatGhost) give('ghost');
   return earned;
 }
 
@@ -129,8 +135,9 @@ export function finishSession(p, skillId, r) {
   logSession(p, skillId, r.correct, r.total, stars);
   const egg = crackEgg(p);
   const newBadges = checkBadges(p, r);
+  const quests = questEvent(p, { skillId, correct: r.correct, bestCombo: r.bestCombo || 0, speed: r.speed ? r.correct : 0, stars });
   save();
-  return { stars, base, bonus, rating, newBest, newBadges, egg };
+  return { stars, base, bonus, rating, newBest, newBadges, egg, quests };
 }
 
 function logSession(p, id, correct, total, stars, extra = {}) {
@@ -194,8 +201,9 @@ export function finishBoss(p, skillId, won, correct, total) {
   logSession(p, skillId, correct, total, stars, { boss: true, won });
   const egg = crackEgg(p);
   const newBadges = checkBadges(p, { boss: true, won, correct, total });
+  const quests = questEvent(p, { skillId, correct, boss: won, stars });
   save();
-  return { stars, firstWin, newBadges, egg };
+  return { stars, firstWin, newBadges, egg, quests };
 }
 
 /* ---------- Kiko's closet ---------- */
@@ -233,4 +241,83 @@ export function setSidekick(p, id) {
   if (id && !p.creatures.includes(id)) return;
   p.outfit.sidekick = p.outfit.sidekick === id ? null : id;
   save();
+}
+
+/* ---------- Daily quests ---------- */
+
+export const QUEST_STARS = 15;
+
+// Three quests a day for each mode: an easy one, a counting one and a special one.
+// `need` is [little learners, Standard 5]. `when` says if the quest makes sense for this child today.
+const QUEST_KINDS = {
+  rounds: { slot: 0, need: [2, 3], text: n => `Finish ${n} rounds` },
+  islands: { slot: 0, need: [2, 3], text: (n, pre) => `Play ${n} different ${pre ? 'games' : 'islands'}` },
+  right: { slot: 1, need: [8, 20], text: n => `Get ${n} right on the first try` },
+  stars: { slot: 1, need: [10, 20], text: n => `Earn ${n} stars` },
+  fever: { slot: 2, need: [1, 1], text: () => `Reach Fever Mode (${FEVER_AT} in a row)` },
+  boss: { slot: 2, need: [1, 1], text: () => 'Win a boss battle', when: p => Object.entries(p.skills).some(([id, s]) => id.startsWith(`${p.mode}_`) && s.level >= BOSS_LEVEL) },
+  practice: { slot: 2, need: [1, 1], text: () => 'Practise your mistakes', when: p => Object.keys(p.mistakes).some(k => k.startsWith(`${p.mode}_`)) },
+  speed: { slot: 2, need: [0, 10], text: n => `Score ${n} in a Speed Round`, when: p => p.mode === 'y5' },
+  feed: { slot: 2, need: [1, 0], text: () => 'Feed Munchy a whole round', when: p => p.mode === 'pre' },
+};
+
+export const today = () => dayKey(new Date());
+
+/** Today's quests for the child's mode, made fresh on a new day. */
+export function dailyQuests(p, rand = Math.random) {
+  const mode = p.mode || 'pre';
+  const q = p.quests[mode];
+  if (q && q.day === today()) return q;
+  const pre = mode === 'pre';
+  const list = [0, 1, 2].map(slot => {
+    const kinds = Object.entries(QUEST_KINDS).filter(([, k]) => k.slot === slot && (!k.when || k.when(p)));
+    const [id, k] = kinds[Math.floor(rand() * kinds.length)];
+    return { id, need: k.need[pre ? 0 : 1], have: 0 };
+  });
+  p.quests[mode] = { day: today(), list, claimed: false, seen: [] };
+  save();
+  return p.quests[mode];
+}
+
+export const questText = (p, quest) => QUEST_KINDS[quest.id]?.text(quest.need, p.mode === 'pre') ?? '';
+export const questsDone = q => q.list.every(x => x.have >= x.need);
+
+/** Count a finished round or boss battle towards today's quests. Returns the quests it just finished. */
+export function questEvent(p, ev) {
+  const q = dailyQuests(p);
+  const finished = [];
+  for (const x of q.list) {
+    if (x.have >= x.need) continue;
+    switch (x.id) {
+      case 'rounds': x.have++; break;
+      case 'islands':
+        if (ev.skillId !== 'practice' && !q.seen.includes(ev.skillId)) { q.seen.push(ev.skillId); x.have++; }
+        break;
+      case 'right': x.have += ev.correct || 0; break;
+      case 'stars': x.have += ev.stars || 0; break;
+      case 'fever': if (ev.bestCombo >= FEVER_AT) x.have = 1; break;
+      case 'boss': if (ev.boss) x.have = 1; break;
+      case 'practice': if (ev.skillId === 'practice') x.have = 1; break;
+      case 'speed': x.have = Math.max(x.have, ev.speed || 0); break;
+      case 'feed': if (ev.skillId === 'pre_feed') x.have = 1; break;
+      default: break;
+    }
+    x.have = Math.min(x.have, x.need);
+    if (x.have >= x.need) finished.push(x);
+  }
+  return finished.map(x => questText(p, x));
+}
+
+/** All three done: open the chest for stars and one more crack on the egg. */
+export function openChest(p) {
+  const q = dailyQuests(p);
+  if (q.claimed || !questsDone(q)) return null;
+  q.claimed = true;
+  p.stars += QUEST_STARS;
+  p.totalStars = (p.totalStars || 0) + QUEST_STARS;
+  const egg = crackEgg(p);
+  const newBadges = [];
+  if (!p.badges.includes('quest')) { p.badges.push('quest'); newBadges.push(BADGES.find(b => b.id === 'quest')); }
+  save();
+  return { stars: QUEST_STARS, egg, newBadges };
 }
