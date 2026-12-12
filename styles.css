@@ -71,7 +71,9 @@ h1, h2 { margin: 0.4em 0; }
   padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top));
   background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(8px);
 }
-.topbar .who { flex: 1; font-weight: 800; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar .who { flex: 1; min-width: 32px; display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 1.1rem; overflow: hidden; white-space: nowrap; }
+.topbar .who .wname { overflow: hidden; text-overflow: ellipsis; }
+.topbar .who .mini-av { flex: none; }
 
 /* ---------- Kiko the mascot ---------- */
 .mascot { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px auto 16px; max-width: 640px; }
@@ -113,8 +115,10 @@ input {
   border: 3px solid #e3dff0; outline: none; background: #fbfaff;
 }
 input:focus { border-color: var(--accent); }
-.avatar-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.av { padding: 6px; border-radius: 14px; background: #f4f2fa; border: 3px solid transparent; aspect-ratio: 1; }
+.avatar-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+/* The square comes from the picture itself: Safari mis-sizes an SVG at 100% height inside an aspect-ratio button. */
+.av { display: block; min-width: 0; width: 100%; padding: 6px; border-radius: 14px; background: #f4f2fa; border: 3px solid transparent; }
+.av svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
 .av.sel { border-color: var(--accent); background: #fff1ec; transform: scale(1.08); }
 
 /* ---------- Mode select ---------- */
@@ -667,7 +671,7 @@ h2 small { color: var(--muted); font-size: 0.9rem; }
 .quest-chest .chest-glow { opacity: 0; }
 .quest-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .quest-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; font-weight: 800; background: #f6f3fb; border-radius: 14px; padding: 6px 10px; }
-.quest-list li .mbar { grid-column: 2 / 4; height: 6px; margin: 0; }
+.quest-list li .mbar { grid-column: 2 / 4; width: 100%; max-width: none; height: 6px; margin: 0; }
 .quest-list li.done { background: #e6f8ee; color: #1f7a4a; }
 .quest-list li.done .q-text { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .8; }
 .q-tick { color: #c9c2d6; display: grid; }
@@ -747,6 +751,13 @@ h2 small { color: var(--muted); font-size: 0.9rem; }
 .race-toast { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); background: var(--accent); color: #fff; font-weight: 900; font-size: .9rem; padding: 4px 12px; border-radius: 999px; white-space: nowrap; animation: sayIn 1.5s ease forwards; z-index: 3; }
 
 @media (max-width: 480px) {
+  /* Phones: the map bar has 7 things in it, so everything gets a little smaller and the name hides behind the animal. */
+  .topbar { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  .topbar .icon-btn { width: 40px; height: 40px; }
+  .topbar .icon-btn .ic { width: 23px; height: 23px; }
+  .topbar .pill { padding: 5px 9px; gap: 3px; font-size: .95rem; }
+  .topbar .who .wname { display: none; }
+  .topbar .who .mini-av { margin-right: 0; }
   .bubble { font-size: 1rem; }
   body.mode-pre .bubble { font-size: 1.15rem; }
   .kiko { width: 90px; }

@@ -122,7 +122,7 @@ function modeSelect() {
 function topbar(p, extra = '') {
   return `<header class="topbar">
     <button class="icon-btn" id="home" aria-label="Home">${icon('house')}</button>
-    <div class="who"><span class="mini-av">${animal(p.avatar)}</span>${esc(p.name)}</div>
+    <div class="who"><span class="mini-av">${animal(p.avatar)}</span><span class="wname">${esc(p.name)}</span></div>
     <div class="pill" title="Stars">${STAR} ${p.stars}</div>
     <div class="pill" title="Day streak">${FIRE} ${streakNow(p)}</div>
     ${extra}
