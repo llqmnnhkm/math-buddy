@@ -13,6 +13,15 @@ const SIMPLE = {
   'Screw': ['Jar lid', 'Screw in wood', 'Bottle cap'],
 };
 const KINDS = Object.keys(SIMPLE);
+const WHAT = {
+  'Lever': 'a bar that turns on a fixed point called the fulcrum',
+  'Pulley': 'a wheel with a rope over it, so pulling down lifts a load up',
+  'Wheel and axle': 'a big wheel fixed to a rod (the axle), so turning one turns the other',
+  'Gear': 'a wheel with teeth that turns another toothed wheel',
+  'Inclined plane': 'a slope that makes it easier to move a load up',
+  'Wedge': 'a thick edge that narrows to a sharp one, to split, cut or hold things',
+  'Screw': 'a slope wrapped around a rod, which turns to hold or lift things',
+};
 function exampleQuestion(level) {
   const kinds = level <= 2 ? KINDS.slice(0, 3) : level <= 4 ? KINDS.slice(0, 5) : KINDS;
   const k = pick(kinds);
@@ -22,7 +31,7 @@ function exampleQuestion(level) {
     answer: k,
     choices: shuffle([k, ...shuffle(kinds.filter(x => x !== k)).slice(0, 3)]),
     choiceClass: 'words two',
-    explanation: `${ex} is ${/^[AEIOU]/.test(k) ? 'an' : 'a'} ${k.toLowerCase()}.`,
+    explanation: `${ex}: ${/^[AEIOU]/.test(k) ? 'an' : 'a'} ${k.toLowerCase()}, ${WHAT[k]}.`,
   };
 }
 // Complex machines: two or more simple machines working together.

@@ -1,7 +1,7 @@
 // Daily quests, the chest, Fever Mode bonus and the ghost record. Run with: node test/quests.test.mjs
 import assert from 'node:assert/strict';
 import { db, readBackup } from '../src/db.js';
-import { dailyQuests, questEvent, questsDone, openChest, questText, finishSession, finishBoss, QUEST_STARS, FEVER_AT, today } from '../src/engine.js';
+import { dailyQuests, questEvent, questsDone, openChest, questText, finishSession, finishBoss, QUEST_STARS, FEVER_AT, today, record, LEARN_LEVELS } from '../src/engine.js';
 
 const kid = db.addProfile('Quester', 'cat');
 db.setMode(kid, 'y5');
@@ -77,6 +77,21 @@ assert.ok(pre.list.every(x => x.id !== 'speed'));
 kid.ghost.y5_speed = [1200, 3400, 5100];
 const back = readBackup(db.backup());
 assert.deepEqual(back.find(p => p.id === kid.id).ghost.y5_speed, [1200, 3400, 5100]);
+
+// Science learning levels: wrong answers neither drop the level nor become mistakes; 4 of 5 right still moves up.
+assert.equal(LEARN_LEVELS, 3);
+kid.skills.y5_sci_heat = { level: 2, attempts: 0, correct: 0, recent: [], wrongRun: 0, last: 0 };
+kid.mistakes = {};
+record(kid, 'y5_sci_heat', false, true);
+record(kid, 'y5_sci_heat', false, true);
+record(kid, 'y5_sci_heat', false, true);
+assert.equal(kid.skills.y5_sci_heat.level, 2, 'learning never sends a child back');
+assert.deepEqual(kid.mistakes, {}, 'learning slips are not mistakes to practise');
+for (let k = 0; k < 5; k++) record(kid, 'y5_sci_heat', true, true);
+assert.equal(kid.skills.y5_sci_heat.level, 3);
+record(kid, 'y5_sci_heat', false);
+record(kid, 'y5_sci_heat', false);
+assert.equal(kid.skills.y5_sci_heat.level, 2, 'normal answers still move down');
 
 db.deleteProfile(kid.id);
 console.log('quest tests passed');

@@ -35,15 +35,18 @@ const sum = a => a.reduce((x, y) => x + y, 0);
 /**
  * Record one answer. Level goes up after 4 of the last 5 correct,
  * and down after 2 wrong in a row, so children win about 80% of the time.
+ * In a learning level a wrong answer is not a mistake to practise and never moves the child down.
  */
-export function record(p, skillId, correct) {
+export const LEARN_LEVELS = 3; // science levels 1 to 3 teach first: a lesson card, then a question about it
+
+export function record(p, skillId, correct, learning = false) {
   const s = db.skill(p, skillId);
   const before = s.level;
   s.attempts++;
   if (correct) s.correct++;
   s.recent = [...(s.recent || []), correct ? 1 : 0].slice(-5);
   s.wrongRun = correct ? 0 : (s.wrongRun || 0) + 1;
-  if (!correct) {
+  if (!correct && !learning) {
     // Counted per island and level ("y5_time:4"), so the list stays small even after a fast Speed Round.
     const key = `${skillId}:${before}`;
     p.mistakes[key] = Math.min(MISTAKE_CAP, (p.mistakes[key] || 0) + 1);
@@ -52,7 +55,7 @@ export function record(p, skillId, correct) {
   if (s.recent.length >= 5 && sum(s.recent) >= 4 && s.level < MAX_LEVEL) {
     s.level++;
     s.recent = [];
-  } else if (s.wrongRun >= 2 && s.level > 1) {
+  } else if (s.wrongRun >= 2 && s.level > 1 && !learning) { // learning levels never send a child back
     s.level--;
     s.wrongRun = 0;
     s.recent = [];

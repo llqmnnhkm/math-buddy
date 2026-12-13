@@ -7,7 +7,7 @@ import { pic, picLabel } from './sciart.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
   hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake, setSidekick, EGG_NEED,
-  FEVER_AT, dailyQuests, questText, questsDone, openChest, QUEST_STARS,
+  FEVER_AT, dailyQuests, questText, questsDone, openChest, QUEST_STARS, LEARN_LEVELS,
 } from './engine.js';
 import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySvg, creatureSvg, hatchEggSvg } from './creatures.js';
 import { fmtNum, shuffle } from './skills/util.js';
@@ -172,6 +172,7 @@ function map() {
             <span class="island-icon">${icon(s.icon)}</span>
             <span class="island-name">${s.name}</span>
             <span class="island-topic">${s.topic}</span>
+            ${s.subject === 'sci' && st.level <= LEARN_LEVELS ? `<span class="learn-chip">${icon('lightbulb')} Learning</span>` : ''}
             <span class="lvl">${'●'.repeat(st.level)}${'○'.repeat(MAX_LEVEL - st.level)} Level ${st.level}</span>
             <span class="mbar" title="Next level"><i style="width:${toNextLevel(st)}%"></i></span>
           </button>
@@ -295,6 +296,32 @@ const bindQuit = () => { $('#quit').onclick = map; };
 // The child's own island record goes along, so an island can remember where a child is (Time Travel's learning questions).
 const nextQuestion = (skill, p) => { const st = db.skill(p, skill.id); return skill.generate(st.level, st); };
 
+// Science levels 1 to 3 are learning levels: each question starts with a lesson card.
+const learning = (skill, p) => skill.subject === 'sci' && db.skill(p, skill.id).level <= LEARN_LEVELS;
+
+/** The lesson card: the picture, the answer and the fact behind it, read aloud. Calls go() when the child is ready. */
+function lesson(skill, p, q, step, total, go) {
+  const right = q.choices.find(c => String(c.value ?? c) === String(q.answer));
+  const chip = right?.html ?? esc(right ?? q.answer);
+  const fact = q.learn || q.explanation;
+  show(`${progressBar(skill, step, total)}
+  <div class="screen play learn">
+    ${mascot("Let's learn!", 'small')}
+    <div class="lesson">
+      <span class="lesson-tag">${icon('lightbulb')} Learn</span>
+      ${q.visual ? `<div class="visual">${q.visual}</div>` : ''}
+      <div class="lesson-answer">${chip}</div>
+      <p class="lesson-text">${fact}</p>
+    </div>
+    <div class="row"><button class="btn" id="ready">${icon('check-fill')} I've got it!</button>
+    <button class="btn alt small" id="again">${icon('speaker-high')} Hear it again</button></div>
+  </div>`, p.mode, true);
+  bindQuit();
+  speak(fact);
+  $('#again').onclick = () => speak(fact);
+  $('#ready').onclick = () => { sfx('tap'); go(); };
+}
+
 function cheer(p) {
   const c = pick(CHEERS);
   mascotSay(c, 'happy');
@@ -322,6 +349,12 @@ function runChoice(skill, p, practice = null) {
     if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
     const m = practice?.[i];
     const q = m ? asChoice(m.skill, m.level) : nextQuestion(skill, p);
+    const learn = !m && learning(skill, p);
+    if (learn && !q.learned) { q.learned = true; return lesson(skill, p, q, i, total, () => ask(q, learn)); }
+    ask(q, learn);
+  };
+  const ask = (q, learn) => {
+    const m = practice?.[i];
     let wrong = 0, done = false;
     show(`${progressBar(skill, i, total)}
     <div class="screen play">
@@ -345,7 +378,7 @@ function runChoice(skill, p, practice = null) {
         sfx('right');
         if (!wrong) first++;
         cheer(p);
-        if (!m) levelNote(p, record(p, skill.id, !wrong));
+        if (!m) levelNote(p, record(p, skill.id, !wrong, learn));
         else if (!wrong) clearMistake(p, m.key);
         combo.hit(!wrong);
         i++;
@@ -582,13 +615,15 @@ function runSort(skill, p) {
     if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
     const st = db.skill(p, skill.id);
     const b = skill.board(st.level);
+    const learn = learning(skill, p);
     let wrong = 0, done = false, chosen = null;
     const card = (it, k) => it.pic
       ? `<button class="sort-card" data-k="${k}" aria-label="${esc(picLabel(it.pic))}"><span class="sc-art">${pic(it.pic)}</span><b>${esc(picLabel(it.pic))}</b></button>`
       : `<button class="sort-card text" data-k="${k}"><b>${esc(it.text)}</b></button>`;
     show(`${progressBar(skill, i, total)}
-    <div class="screen play sort ${b.style || ''}">
-      ${mascot(b.prompt, 'small')}
+    <div class="screen play sort ${b.style || ''} ${learn ? 'learn' : ''}">
+      ${mascot(learn ? `${b.prompt} Tap a card and I'll show you where it goes.` : b.prompt, 'small')}
+      ${learn ? `<p class="lesson-tag inline">${icon('lightbulb')} Learning level</p>` : ''}
       <div class="sort-cards" id="cards">${b.items.map(card).join('')}</div>
       <div class="bins n${b.groups.length}">
         ${b.groups.map(g => `<button class="bin" data-bin="${g.id}"><span class="bin-head">${icon(g.icon)} ${esc(g.label)}</span><span class="bin-in"></span></button>`).join('')}
@@ -604,6 +639,17 @@ function runSort(skill, p) {
       cards.forEach(x => x.classList.toggle('picked', x === c));
       chosen = c;
       bins.forEach(x => x.classList.toggle('ready', !!c));
+      // Learning level: the right group glows and Kiko says why, before the child drops it.
+      bins.forEach(x => x.classList.remove('answer'));
+      if (c && learn) {
+        const it = b.items[+c.dataset.k];
+        bins.find(x => x.dataset.bin === it.bin)?.classList.add('answer');
+        const h = $('#hint');
+        h.hidden = false;
+        h.innerHTML = `${icon('lightbulb')} ${it.why}`;
+        speak(it.why);
+        return;
+      }
       if (c && p.mode === 'pre') speak(c.getAttribute('aria-label') || c.textContent);
     };
     const drop = (c, binEl) => {
@@ -623,7 +669,7 @@ function runSort(skill, p) {
           done = true;
           if (!wrong) first++;
           cheer(p);
-          levelNote(p, record(p, skill.id, !wrong));
+          levelNote(p, record(p, skill.id, !wrong, learn));
           combo.hit(!wrong);
           i++;
           later(next, 1500);
@@ -656,6 +702,7 @@ function runSort(skill, p) {
           drag.ghost.className = 'sort-card ghost';
           document.body.appendChild(drag.ghost);
           c.classList.add('lifted');
+          if (learn) select(c);
         }
         if (drag.ghost) {
           Object.assign(drag.ghost.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });

@@ -2,8 +2,15 @@ import { SUBJECT, bankPicker, bankQuestion } from './sci_util.js';
 
 // Sky and Weather: kinds of weather (1), what to wear and bring (2), day and night (3), the sun's heat (4),
 // plants and rain (5), staying safe in storms (6), where rain comes from (7 and 8), why we have day and night (9 and 10).
-const weather = (lv, picId, a, w) => ({ lv, q: 'What is the weather like?', a, w, pic: picId, why: `The picture shows ${a.toLowerCase()} weather.` });
-const showMe = (lv, kind, a, w) => ({ lv, q: `Which picture shows ${kind} weather?`, a, w, pics: true, why: `That one is ${kind}.` });
+const SAY = {
+  Sunny: 'The sun is shining in a clear sky. The weather is sunny.',
+  Rainy: 'Water is falling from the clouds. The weather is rainy.',
+  Stormy: 'Thunder, lightning and heavy rain. The weather is stormy.',
+  Windy: 'The wind is blowing the kite up high. The weather is windy.',
+  Cloudy: 'Clouds cover the sky and hide the sun. The weather is cloudy.',
+};
+const weather = (lv, picId, a, w) => ({ lv, q: 'What is the weather like?', a, w, pic: picId, why: SAY[a] });
+const showMe = (lv, kind, a, w) => ({ lv, q: `Which picture shows ${kind} weather?`, a, w, pics: true, why: SAY[kind[0].toUpperCase() + kind.slice(1)] });
 
 const BANK = [
   weather(1, 'sun', 'Sunny', ['Rainy', 'Stormy']),

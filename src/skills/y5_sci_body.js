@@ -8,6 +8,20 @@ const BONE_NAMES = {
   skull: 'Skull', ribs: 'Ribs', backbone: 'Backbone', hip: 'Hip bone (pelvis)', collarbone: 'Collarbone',
   upperarm: 'Upper arm bone', lowerarm: 'Lower arm bones', thigh: 'Thigh bone', kneecap: 'Kneecap', shin: 'Shin bones', hand: 'Hand bones', foot: 'Foot bones',
 };
+const BONE_FACT = {
+  skull: 'The skull is the hard bone around your head. It protects your brain.',
+  ribs: 'The ribs curve around your chest like a cage. They protect your heart and lungs.',
+  backbone: 'The backbone runs down the middle of your back. It holds your body up and protects the spinal cord.',
+  hip: 'The hip bone (pelvis) joins your backbone to your legs and supports the body when you sit and stand.',
+  thigh: 'The thigh bone is in your upper leg. It is the longest and strongest bone in the body.',
+  upperarm: 'The upper arm bone goes from your shoulder to your elbow.',
+  collarbone: 'The collarbone joins your shoulder to the top of your chest.',
+  kneecap: 'The kneecap is a small, round bone at the front of your knee. It protects the knee joint.',
+  shin: 'The shin bones are in your lower leg, between your knee and your ankle.',
+  lowerarm: 'The lower arm has two bones, from your elbow to your wrist.',
+  hand: 'Each hand has many small bones, so your fingers can bend and grip.',
+  foot: 'Each foot has many small bones that carry your weight when you walk.',
+};
 const BONE_LV = { skull: 1, ribs: 1, backbone: 1, hip: 2, thigh: 2, upperarm: 3, collarbone: 3, kneecap: 4, shin: 4, lowerarm: 5, hand: 5, foot: 5 };
 const JOINT_NAMES = { neck: 'Neck', shoulder: 'Shoulder', elbow: 'Elbow', wrist: 'Wrist', hip: 'Hip', knee: 'Knee', ankle: 'Ankle' };
 
@@ -21,7 +35,7 @@ function boneQuestion(level) {
     answer: BONE_NAMES[b],
     choices: shuffle([BONE_NAMES[b], ...wrong]),
     choiceClass: 'words',
-    explanation: `That is the ${BONE_NAMES[b].toLowerCase()}.`,
+    explanation: BONE_FACT[b],
   };
 }
 function jointQuestion() {
