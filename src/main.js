@@ -328,6 +328,45 @@ function cheer(p) {
   if (p.mode === 'pre') speak(c);
 }
 
+/**
+ * Tip popup after a mistake. It covers the game until the child taps OK, so the tip is not skipped.
+ * Calls onOk afterwards (unless the child has left the game).
+ */
+function tipPopup(text, onOk, title = 'Tip') {
+  document.querySelector('.tip-overlay')?.remove();
+  const g = gen;
+  const el = document.createElement('div');
+  el.className = 'tip-overlay';
+  el.innerHTML = `<div class="tip-card" role="alertdialog" aria-modal="true" aria-labelledby="tipTitle">
+    <span class="tip-ic">${icon('lightbulb')}</span>
+    <h2 id="tipTitle">${title}</h2>
+    <p class="tip-text">${text}</p>
+    <div class="row">
+      <button class="btn alt small" data-act="hear">${icon('speaker-high')} Hear it</button>
+      <button class="btn" data-act="ok">${icon('check-fill')} OK</button>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  speak(text);
+  el.querySelector('[data-act=hear]').onclick = () => speak(text);
+  const ok = el.querySelector('[data-act=ok]');
+  ok.focus();
+  ok.onclick = () => {
+    sfx('tap');
+    el.classList.add('closing');
+    setTimeout(() => el.remove(), 180);
+    if (g === gen) onOk?.();
+  };
+}
+
+/** The tip stays on screen under the question after the popup closes. */
+function keepHint(text) {
+  const h = $('#hint');
+  if (!h) return;
+  h.hidden = false;
+  h.innerHTML = `${icon('lightbulb')} ${text}`;
+}
+
 function showHint(q) {
   const h = $('#hint');
   h.hidden = false;
@@ -390,6 +429,7 @@ function runChoice(skill, p, practice = null) {
         sfx('wrong');
         if (wrong === 1) combo.hit(false);
         mascotSay(pick(OOPS), 'oops');
+        if (wrong === 1) tipPopup(q.explanation, () => keepHint(q.explanation));
         if (wrong === 2) {
           showHint(q);
           $$('.choice').forEach((x, k) => { if (isRight(q.choices[k])) x.classList.add('glow'); });
@@ -442,6 +482,7 @@ function runBalloon(skill, p) {
         sfx('wrong');
         if (wrong === 1) combo.hit(false);
         mascotSay(pick(OOPS), 'oops');
+        if (wrong === 1) tipPopup(q.explanation, () => keepHint(q.explanation));
         if (wrong === 2) {
           showHint(q);
           $$('.balloon').forEach(x => { if (+x.dataset.n === q.answer) x.classList.add('glow'); });
@@ -596,7 +637,8 @@ function runFeed(skill, p) {
       if (have > want) { mood('full'); msg = `Too many${what}! Munchy wanted ${want}. Take ${have - want} back.`; }
       else { mood(''); msg = `Munchy is still hungry! He wants ${want}${what}.`; }
       mascotSay(msg, 'oops');
-      speak(msg);
+      if (wrong === 1) tipPopup(`${msg} ${f.explanation}`, () => keepHint(f.explanation));
+      else speak(msg);
       if (wrong >= 2) showHint(f);
     };
     updateTummy();
@@ -680,11 +722,8 @@ function runSort(skill, p) {
         sfx('wrong');
         c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
         binEl.classList.remove('no'); void binEl.offsetWidth; binEl.classList.add('no');
-        const h = $('#hint');
-        h.hidden = false;
-        h.innerHTML = `${icon('lightbulb')} ${it.why}`;
         mascotSay('Not that one. Try another group!', 'oops');
-        speak(it.why);
+        tipPopup(it.why, () => keepHint(it.why));
       }
     };
     cards.forEach(c => {
@@ -764,7 +803,7 @@ function runSpeed(skill, p) {
   bindQuit();
 
   let score = 0, wrongN = 0, q = null, running = false, lock = false, timer = null, end = 0;
-  let start = 0, ghostN = 0, ahead = false, beat = false;
+  let start = 0, ghostN = 0, ahead = false, beat = false, paused = 0;
   const times = []; // when each right answer came, for the next ghost
   const pos = n => `${Math.min(1, n / goal) * 88}%`;
   const toast = text => {
@@ -847,7 +886,16 @@ function runSpeed(skill, p) {
       sfx('wrong');
       fillBoxes(qEl, q.answer, 'bad');
       $('#note').innerHTML = `You wrote <s>${fmtNum(value)}</s>. The answer is <b>${fmtNum(q.answer)}</b>.`;
-      later(() => { lock = false; if (running) newQ(); }, 1400);
+      // The clock stops while the tip is open, so reading it never costs time.
+      paused = Date.now();
+      tipPopup(`You wrote ${fmtNum(value)}. ${q.explanation || `The answer is ${fmtNum(q.answer)}.`}`, () => {
+        const d = Date.now() - paused;
+        end += d;
+        start += d;
+        paused = 0;
+        lock = false;
+        if (running) newQ();
+      });
     }
   };
   const key = k => {
@@ -888,6 +936,7 @@ function runSpeed(skill, p) {
     end = start + 60000;
     newQ();
     timer = setInterval(() => {
+      if (paused) return;
       updateRace();
       const left = Math.max(0, end - Date.now());
       $('#tbar').style.width = `${left / 600}%`;
@@ -1436,7 +1485,7 @@ function bossBattle(id) {
         h.innerHTML = `${icon('lightbulb')} ${q.explanation}`;
         $$('.hearts .heart.on')[hearts]?.classList.remove('on');
         mascotSay(hearts > 0 ? `Oh no, ${hearts} ${hearts === 1 ? 'heart' : 'hearts'} left!` : 'Out of hearts!', 'oops');
-        later(next, 2600);
+        later(() => tipPopup(q.explanation, next), 900);
       }
     });
   };
