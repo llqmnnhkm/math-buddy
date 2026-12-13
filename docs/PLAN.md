@@ -59,6 +59,12 @@ Parent corner (behind a maths gate) → progress per child, reset, delete
 | 7. Coordinates, ratio and proportion | Treasure Map | ✅ Done |
 | 8. Data handling | Chart Detective (bar charts) | ✅ Done |
 
+### Science
+
+Little Learners (preschool early science): living things, the five senses, animals, floating and sinking, magnets, weather, day and night.
+
+Standard 5 (KSSR Semakan 2017 Science Year 5 DSKP): 1 Scientific skills (fair tests, in Rust Busters), 2 Human (skeleton, joints, blood circulation, pulse rate, body systems), 3 Animal (survival of species, food chains and webs), 4 Plant (survival of species, seed dispersal), 5 Electric (sources, series and parallel circuits, safety and saving), 6 Heat (temperature, heat flow, expansion and contraction), 7 Rusting, 8 Matter (states, changes of state of water, water cycle), 9 Moon phases and constellations, 10 Machines (simple and complex).
+
 ## Question engine
 
 Each skill is a generator: `generate(level)` returns `{ prompt, speak, visual, answer, choices, explanation }`.
@@ -92,7 +98,8 @@ profiles[]: id, name, avatar, mode, stars, totalStars, stickers[], badges[],
             skills { skillId: { level, attempts, correct, recent[], wrongRun, mastery, last } },
             sessions[] { id, correct, total, stars, at },
             quests { mode: { day, list[] { id, need, have }, seen[], claimed } },
-            ghost { skillId: [ms of each right answer in the best Speed Round] }
+            ghost { skillId: [ms of each right answer in the best Speed Round] },
+            subject: "math" or "sci", the subject shown on the map
 current: active profile id
 ```
 

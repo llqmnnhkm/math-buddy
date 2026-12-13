@@ -241,6 +241,21 @@ export const BOSSES = {
   y5_data: { name: 'Graph Goblin', color: '#5b7cfa', body: 'blob', eyes: 3, top: 'tuft', mouth: 'teeth' },
   y5_coords: { name: 'Captain Grid', color: '#8bbf3a', body: 'pear', eyes: 2, top: 'horns', mouth: 'teeth' },
   y5_space: { name: 'Block Boss', color: '#c45bd6', body: 'round', eyes: 3, top: 'spikes', mouth: 'teeth' },
+  pre_sci_living: { name: 'Rocky Rumble', color: '#7fae5a', body: 'round', eyes: 2, top: 'tuft', mouth: 'teeth' },
+  pre_sci_senses: { name: 'Sniffle Snoot', color: '#b57cf0', body: 'pear', eyes: 3, top: 'antenna', mouth: 'teeth' },
+  pre_sci_animals: { name: 'Wild Wally', color: '#e3934a', body: 'blob', eyes: 2, top: 'horns', mouth: 'teeth' },
+  pre_sci_float: { name: 'Captain Splash', color: '#3fa7e0', body: 'blob', eyes: 2, top: 'spikes', mouth: 'teeth' },
+  pre_sci_magnet: { name: 'Magno Max', color: '#e0525e', body: 'tall', eyes: 2, top: 'antenna', mouth: 'teeth' },
+  pre_sci_weather: { name: 'Storm Stomper', color: '#6c7fb0', body: 'round', eyes: 3, top: 'spikes', mouth: 'teeth' },
+  y5_sci_body: { name: 'Bony Baron', color: '#d9c39a', body: 'tall', eyes: 2, top: 'horns', mouth: 'teeth' },
+  y5_sci_survival: { name: 'Jungle Jaws', color: '#5fa043', body: 'pear', eyes: 3, top: 'tuft', mouth: 'teeth' },
+  y5_sci_seeds: { name: 'Thorny Thistle', color: '#3fb37a', body: 'round', eyes: 2, top: 'spikes', mouth: 'teeth' },
+  y5_sci_circuit: { name: 'Volt Vandal', color: '#f2b705', body: 'blob', eyes: 2, top: 'antenna', mouth: 'teeth' },
+  y5_sci_heat: { name: 'Blaze Brute', color: '#f0603c', body: 'tall', eyes: 3, top: 'horns', mouth: 'teeth' },
+  y5_sci_matter: { name: 'Drip Dragon', color: '#4fb0e8', body: 'blob', eyes: 2, top: 'spikes', mouth: 'teeth' },
+  y5_sci_rust: { name: 'Rusty Rex', color: '#b5622f', body: 'round', eyes: 3, top: 'horns', mouth: 'teeth' },
+  y5_sci_space: { name: 'Lunar Lurker', color: '#6d5bd0', body: 'pear', eyes: 3, top: 'antenna', mouth: 'teeth' },
+  y5_sci_machine: { name: 'Gear Grinder', color: '#7d8ea0', body: 'tall', eyes: 2, top: 'antenna', mouth: 'teeth' },
 };
 
 /* ---------- Boss injuries ---------- */

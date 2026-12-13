@@ -15,6 +15,18 @@ for (const f of readdirSync(new URL('../src/skills/', import.meta.url))) {
   assert.ok(sw.includes(`'./src/skills/${f}'`), `sw.js FILES is missing src/skills/${f}, so it won't work offline`);
 }
 for (const s of SKILLS) {
+  assert.ok(['math', 'sci'].includes(s.subject || 'math'), `${s.id}: unknown subject`);
+  // Sorting islands: every board has something in every group, and no card twice.
+  if (s.gameType === 'sort') {
+    for (let level = 1; level <= MAX_LEVEL; level++) {
+      for (let k = 0; k < 50; k++) {
+        const b = s.board(level);
+        for (const g of b.groups) assert.ok(b.items.some(i => i.bin === g.id), `${s.id} level ${level}: group ${g.id} is empty`);
+        assert.equal(new Set(b.items.map(i => i.pic || i.text)).size, b.items.length, `${s.id} level ${level}: a card shows twice`);
+        for (const i of b.items) assert.ok(i.why, `${s.id}: ${i.pic || i.text} needs a reason`);
+      }
+    }
+  }
   assert.ok(BOSSES[s.id], `${s.id}: add a boss in creatures.js BOSSES`);
   assert.ok(icon(s.icon).includes('<path'), `${s.id}: icon "${s.icon}" is not in icons.js`);
 }

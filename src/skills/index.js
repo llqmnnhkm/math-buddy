@@ -18,12 +18,34 @@ import y5Coords from './y5_coords.js';
 import y5Data from './y5_data.js';
 import prePattern from './pre_pattern.js';
 import preFeed from './pre_feed.js';
+import preSciLiving from './pre_sci_living.js';
+import preSciSenses from './pre_sci_senses.js';
+import preSciAnimals from './pre_sci_animals.js';
+import preSciFloat from './pre_sci_float.js';
+import preSciMagnet from './pre_sci_magnet.js';
+import preSciWeather from './pre_sci_weather.js';
+import y5SciBody from './y5_sci_body.js';
+import y5SciSurvival from './y5_sci_survival.js';
+import y5SciSeeds from './y5_sci_seeds.js';
+import y5SciCircuit from './y5_sci_circuit.js';
+import y5SciHeat from './y5_sci_heat.js';
+import y5SciMatter from './y5_sci_matter.js';
+import y5SciRust from './y5_sci_rust.js';
+import y5SciSpace from './y5_sci_space.js';
+import y5SciMachine from './y5_sci_machine.js';
 
 export const SKILLS = [
   preCount, preBalloon, preAdd, preShapes, preCompare, preCoins, prePattern, preFeed,
   y5Speed, y5Rounding, y5Fractions, y5Money, y5Time, y5Measure, y5Space, y5Coords, y5Data,
+  preSciLiving, preSciSenses, preSciAnimals, preSciFloat, preSciMagnet, preSciWeather,
+  y5SciBody, y5SciSurvival, y5SciSeeds, y5SciCircuit, y5SciHeat, y5SciMatter, y5SciRust, y5SciSpace, y5SciMachine,
 ];
-export const skillsFor = mode => SKILLS.filter(s => s.mode === mode);
+export const SUBJECTS = [
+  { id: 'math', name: 'Maths', icon: 'calculator' },
+  { id: 'sci', name: 'Science', icon: 'flask' },
+];
+export const subjectOf = s => s.subject || 'math';
+export const skillsFor = (mode, subject = 'math') => SKILLS.filter(s => s.mode === mode && subjectOf(s) === subject);
 
 // Turn any question into tap-to-answer choices, so every island can have a boss and be practised.
 export function asChoice(skill, level) {

@@ -750,6 +750,85 @@ h2 small { color: var(--muted); font-size: 0.9rem; }
 .race.won { box-shadow: 0 0 0 4px #ffc83d, var(--shadow); }
 .race-toast { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); background: var(--accent); color: #fff; font-weight: 900; font-size: .9rem; padding: 4px 12px; border-radius: 999px; white-space: nowrap; animation: sayIn 1.5s ease forwards; z-index: 3; }
 
+/* ---------- Subjects ---------- */
+.subject-tabs { display: flex; gap: 6px; max-width: 560px; margin: 0 auto 16px; background: rgba(255, 255, 255, .6); border-radius: 999px; padding: 5px; box-shadow: var(--shadow); }
+.subject-tab { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 8px; border-radius: 999px; font-weight: 900; font-size: 1.05rem; color: var(--muted); }
+.subject-tab .ic { width: 1.4em; height: 1.4em; }
+.subject-tab.on { background: var(--accent); color: #fff; box-shadow: 0 3px 0 var(--accent-dark); }
+
+/* ---------- Science questions ---------- */
+.choices.words { grid-template-columns: 1fr; }
+.choices.words .choice { font-size: 1.1rem; min-height: 60px; padding: 12px 16px; text-align: left; line-height: 1.3; }
+.choices.words.two { grid-template-columns: repeat(2, 1fr); }
+.choices.words.two .choice { text-align: center; }
+.choices.pics { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.choices.pics .choice { padding: 8px 6px; min-height: 0; }
+.pchoice { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pchoice .art { width: clamp(60px, 20vw, 92px); height: clamp(60px, 20vw, 92px); }
+.pchoice b { font-size: .95rem; font-weight: 800; }
+.moon-choice svg { width: 64px; height: 64px; display: block; margin: auto; }
+.sci-pics { display: flex; gap: 12px; justify-content: center; }
+.sci-pic { width: clamp(110px, 34vw, 150px); height: clamp(110px, 34vw, 150px); background: #fff; border-radius: 26px; padding: 10px; box-shadow: var(--shadow); display: block; }
+.sci-pic .art { width: 100%; height: 100%; }
+.visual-skel .skeleton { width: 150px; height: 290px; background: #fff; border-radius: 22px; padding: 8px; box-shadow: var(--shadow); }
+.skeleton .hi-bone, .skeleton .joint-ring { animation: pulseGlow 1.2s ease-in-out infinite; }
+@keyframes pulseGlow { 50% { opacity: .55; } }
+.visual-circuit .circuit { width: min(320px, 86vw); background: #fff; border-radius: 20px; box-shadow: var(--shadow); }
+.two-circuits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(560px, 94vw); }
+.two-circuits figure { margin: 0; background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 4px 4px 8px; text-align: center; }
+.two-circuits .circuit { width: 100%; }
+.two-circuits figcaption { font-weight: 900; }
+.visual-thermo .thermo { width: 120px; height: 260px; background: #fff; border-radius: 22px; box-shadow: var(--shadow); }
+.visual-moon { display: flex; align-items: center; justify-content: center; gap: 8px; background: #1d2140; border-radius: 22px; padding: 12px 16px; }
+.visual-moon .chain-arrow { color: #c9cff5; }
+.moon-q { width: 70px; height: 70px; border-radius: 50%; border: 3px dashed #9aa3d8; color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 1.8rem; }
+.choices.pics .moon-choice { background: #1d2140; border-radius: 14px; padding: 6px; display: block; }
+.visual-stars .stars-map { width: 200px; height: 200px; border-radius: 22px; box-shadow: var(--shadow); }
+.visual-tubes { display: flex; flex-direction: column; align-items: center; }
+.visual-tubes .tubes { width: min(300px, 86vw); background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 6px; }
+.visual-tubes + .note, .visual .note { max-width: 520px; font-size: .9rem; color: var(--muted); font-weight: 700; margin: 8px auto 0; text-align: left; }
+.visual:has(.visual-tubes) { flex-direction: column; align-items: center; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; max-width: 560px; }
+.chain-link { background: #fff; border-radius: 14px; padding: 8px 12px; font-weight: 900; box-shadow: var(--shadow); }
+.chain-link.blank { background: #fff4c2; color: #b8860b; min-width: 48px; text-align: center; border: 3px dashed #ffc83d; }
+.chain-arrow { font-weight: 900; font-size: 1.4rem; color: var(--accent); }
+.sci-table table { min-width: 0; }
+
+/* ---------- Sorting board ---------- */
+.sort-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; max-width: 600px; margin: 0 auto 14px; }
+.sort-card { background: #fff; border-radius: 18px; padding: 8px 6px; box-shadow: 0 4px 0 rgba(0, 0, 0, .1); display: flex; flex-direction: column; align-items: center; gap: 2px; touch-action: none; transition: transform .12s, opacity .25s; min-height: 64px; justify-content: center; }
+.sort-card .sc-art { width: 68px; height: 68px; display: block; pointer-events: none; }
+.sort-card .sc-art .art { width: 100%; height: 100%; }
+.sort-card b { font-size: .9rem; font-weight: 800; pointer-events: none; line-height: 1.2; }
+.sort-card.text b { font-size: 1rem; }
+.sort-card.picked { outline: 4px solid var(--accent); transform: translateY(-4px) scale(1.04); }
+.sort-card.lifted { opacity: .35; }
+.sort-card.placed { display: none; }
+.sort-card.shake { animation: shake .4s; }
+.sort-card.ghost { position: fixed; z-index: 80; pointer-events: none; transform: translate(-50%, -50%) scale(1.08); box-shadow: 0 10px 20px rgba(0, 0, 0, .2); width: 96px; }
+.bins { display: grid; gap: 10px; max-width: 600px; margin: 0 auto; }
+.bins.n2 { grid-template-columns: 1fr 1fr; }
+.bins.n3, .bins.n4 { grid-template-columns: 1fr 1fr; }
+.bin { min-height: 120px; border-radius: 22px; background: rgba(255, 255, 255, .7); border: 4px dashed #c9c2d6; padding: 8px; display: flex; flex-direction: column; align-items: stretch; gap: 6px; transition: transform .12s, border-color .2s, background .2s; }
+.bin-head { display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 900; font-size: 1.05rem; }
+.bin-head .ic { width: 1.5em; height: 1.5em; color: var(--accent); }
+.bin-in { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.bin-item { width: 40px; height: 40px; animation: markIn .3s ease; }
+.bin-item .art { width: 100%; height: 100%; }
+.bin-item small { display: block; font-size: .72rem; font-weight: 800; background: #fff; border-radius: 8px; padding: 2px 6px; width: max-content; max-width: 120px; }
+.bin:has(.bin-item small) .bin-item { width: auto; height: auto; }
+.bin.ready { border-color: var(--accent); background: #fff; animation: binPulse 1s ease-in-out infinite; }
+.bin.over { transform: scale(1.05); border-style: solid; border-color: var(--accent); background: #fff; }
+.bin.yes { animation: binYes .5s ease; }
+.bin.no { animation: shake .4s ease; border-color: var(--bad); }
+@keyframes binPulse { 50% { transform: scale(1.02); } }
+@keyframes binYes { 40% { transform: scale(1.06); background: #c9f5dd; border-color: var(--good); } }
+/* Float or Sink: the two groups are tanks of water; floaters bob at the top, sinkers rest on the bottom. */
+.sort.water .bin { background: linear-gradient(180deg, rgba(255, 255, 255, .8) 0 34px, #bfe3ff 34px, #7cc2ff); border-style: solid; border-color: #7cc2ff; min-height: 170px; }
+.sort.water .bin[data-bin="sink"] .bin-in { margin-top: auto; }
+.sort.water .bin[data-bin="float"] .bin-item { animation: markIn .3s ease, bob 1.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
+
 @media (max-width: 480px) {
   /* Phones: the map bar has 7 things in it, so everything gets a little smaller and the name hides behind the animal. */
   .topbar { gap: 5px; padding-left: 8px; padding-right: 8px; }

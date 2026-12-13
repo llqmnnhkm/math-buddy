@@ -2,7 +2,8 @@ import { db, save, upgradeProfile, readBackup } from './db.js';
 import { initCloud, signIn, signInEmail, resetPassword, signOutCloud, syncNow, cloudStatus, onCloudStatus } from './cloud.js';
 import { speak, sfx, setSound, soundOn, stopSpeech } from './audio.js';
 import { mascot, mascotSay, confetti, setOutfit, kikoSvg, OUTFITS, SLOTS, setSidekickArt } from './fx.js';
-import { skillsFor, getSkill, asChoice } from './skills/index.js';
+import { skillsFor, getSkill, asChoice, SUBJECTS } from './skills/index.js';
+import { pic, picLabel } from './sciart.js';
 import {
   record, finishSession, buySticker, STICKERS, STICKER_COST, BADGES, MAX_LEVEL, BOSS_LEVEL,
   hatchEgg, eggReady, finishBoss, buyOutfit, toggleOutfit, streakNow, mastery, toNextLevel, clearMistake, setSidekick, EGG_NEED,
@@ -133,8 +134,12 @@ function map() {
   const p = db.current();
   if (!p) return home();
   if (!p.mode) return modeSelect();
-  const list = skillsFor(p.mode);
-  const hello = p.mode === 'pre' ? `Pick a game, ${esc(p.name)}!` : `Choose an island to explore, ${esc(p.name)}!`;
+  if (!SUBJECTS.some(x => x.id === p.subject)) p.subject = 'math';
+  const sci = p.subject === 'sci';
+  const list = skillsFor(p.mode, p.subject);
+  const hello = p.mode === 'pre'
+    ? `Pick a ${sci ? 'science ' : ''}game, ${esc(p.name)}!`
+    : `Choose ${sci ? 'a science' : 'an'} island to explore, ${esc(p.name)}!`;
   setOutfit(p.outfit);
   const ready = eggReady(p);
   const left = p.egg.need - p.egg.cracks;
@@ -149,6 +154,9 @@ function map() {
       <span class="egg-count">${icon('egg-crack')} ${p.creatures.length}/${CREATURES.length}</span>
     </button>
     ${questCard(p)}
+    <div class="subject-tabs" role="tablist" aria-label="Subject">
+      ${SUBJECTS.map(x => `<button class="subject-tab ${x.id === p.subject ? 'on' : ''}" role="tab" aria-selected="${x.id === p.subject}" data-sub="${x.id}">${icon(x.icon)} ${x.name}</button>`).join('')}
+    </div>
     ${missed ? `<button class="egg-card practice" id="practice">
       <span class="practice-ic">${icon(PRACTICE.icon)}</span>
       <span class="egg-text"><b>Practise my mistakes</b><small>${missed} ${missed === 1 ? 'question' : 'questions'} to try again</small></span>
@@ -185,6 +193,13 @@ function map() {
   $('#sound').onclick = () => { setSound(!soundOn()); map(); };
   $('#switch').onclick = () => { db.setMode(p, p.mode === 'pre' ? 'y5' : 'pre'); map(); };
   $$('.island').forEach(b => b.onclick = () => { sfx('tap'); play(b.dataset.id); });
+  $$('.subject-tab').forEach(b => b.onclick = () => {
+    if (b.dataset.sub === p.subject) return;
+    sfx('tap');
+    p.subject = b.dataset.sub;
+    save();
+    map();
+  });
   if (p.mode === 'pre') speak(hello);
 }
 
@@ -195,7 +210,7 @@ function play(id) {
   const p = db.current();
   gen++;
   playing = true;
-  ({ choice: runChoice, balloon: runBalloon, speed: runSpeed, feed: runFeed })[skill.gameType](skill, p);
+  ({ choice: runChoice, balloon: runBalloon, speed: runSpeed, feed: runFeed, sort: runSort })[skill.gameType](skill, p);
 }
 
 /* ---------- Practise my mistakes ---------- */
@@ -556,6 +571,119 @@ function runFeed(skill, p) {
   next();
 }
 const word2 = id => ({ cookie: 'cookies', apple: 'apples', fish: 'fish' }[id] || id);
+
+// Sorting board (science): tap a card, then tap its group (or drag it there). A wrong group sends it back
+// with the reason. A board counts as right first time if every card went straight to the right group.
+function runSort(skill, p) {
+  const total = 4;
+  let i = 0, first = 0;
+  const combo = comboTracker();
+  const next = () => {
+    if (i >= total) return result(skill, p, { correct: first, total, bonus: combo.bonus, bestCombo: combo.best });
+    const st = db.skill(p, skill.id);
+    const b = skill.board(st.level);
+    let wrong = 0, done = false, chosen = null;
+    const card = (it, k) => it.pic
+      ? `<button class="sort-card" data-k="${k}" aria-label="${esc(picLabel(it.pic))}"><span class="sc-art">${pic(it.pic)}</span><b>${esc(picLabel(it.pic))}</b></button>`
+      : `<button class="sort-card text" data-k="${k}"><b>${esc(it.text)}</b></button>`;
+    show(`${progressBar(skill, i, total)}
+    <div class="screen play sort ${b.style || ''}">
+      ${mascot(b.prompt, 'small')}
+      <div class="sort-cards" id="cards">${b.items.map(card).join('')}</div>
+      <div class="bins n${b.groups.length}">
+        ${b.groups.map(g => `<button class="bin" data-bin="${g.id}"><span class="bin-head">${icon(g.icon)} ${esc(g.label)}</span><span class="bin-in"></span></button>`).join('')}
+      </div>
+      <div class="hint" id="hint" hidden></div>
+    </div>`, p.mode, true);
+    bindQuit();
+    combo.render();
+    speak(b.speak || b.prompt);
+    const cards = $$('.sort-card');
+    const bins = $$('.bin');
+    const select = c => {
+      cards.forEach(x => x.classList.toggle('picked', x === c));
+      chosen = c;
+      bins.forEach(x => x.classList.toggle('ready', !!c));
+      if (c && p.mode === 'pre') speak(c.getAttribute('aria-label') || c.textContent);
+    };
+    const drop = (c, binEl) => {
+      if (done || !c || c.classList.contains('placed')) return;
+      const it = b.items[+c.dataset.k];
+      select(null);
+      if (it.bin === binEl.dataset.bin) {
+        sfx('right');
+        c.classList.add('placed');
+        const mini = document.createElement('span');
+        mini.className = 'bin-item';
+        mini.innerHTML = it.pic ? pic(it.pic) : `<small>${esc(it.text)}</small>`;
+        binEl.querySelector('.bin-in').appendChild(mini);
+        binEl.classList.remove('yes'); void binEl.offsetWidth; binEl.classList.add('yes');
+        $('#hint').hidden = true;
+        if (cards.every(x => x.classList.contains('placed'))) {
+          done = true;
+          if (!wrong) first++;
+          cheer(p);
+          levelNote(p, record(p, skill.id, !wrong));
+          combo.hit(!wrong);
+          i++;
+          later(next, 1500);
+        }
+      } else {
+        wrong++;
+        if (wrong === 1) combo.hit(false);
+        sfx('wrong');
+        c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+        binEl.classList.remove('no'); void binEl.offsetWidth; binEl.classList.add('no');
+        const h = $('#hint');
+        h.hidden = false;
+        h.innerHTML = `${icon('lightbulb')} ${it.why}`;
+        mascotSay('Not that one. Try another group!', 'oops');
+        speak(it.why);
+      }
+    };
+    cards.forEach(c => {
+      let drag = null;
+      c.onpointerdown = e => {
+        if (done || c.classList.contains('placed')) return;
+        e.preventDefault();
+        c.setPointerCapture(e.pointerId);
+        drag = { x: e.clientX, y: e.clientY, ghost: null };
+      };
+      c.onpointermove = e => {
+        if (!drag) return;
+        if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
+          drag.ghost = c.cloneNode(true);
+          drag.ghost.className = 'sort-card ghost';
+          document.body.appendChild(drag.ghost);
+          c.classList.add('lifted');
+        }
+        if (drag.ghost) {
+          Object.assign(drag.ghost.style, { left: `${e.clientX}px`, top: `${e.clientY}px` });
+          bins.forEach(x => { const r = x.getBoundingClientRect(); x.classList.toggle('over', e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom); });
+        }
+      };
+      const end = e => {
+        if (!drag) return;
+        const d = drag;
+        drag = null;
+        c.classList.remove('lifted');
+        bins.forEach(x => x.classList.remove('over'));
+        if (!d.ghost) { if (e.type === 'pointerup') select(chosen === c ? null : c); return; }
+        d.ghost.remove();
+        if (e.type !== 'pointerup') return;
+        const target = bins.find(x => { const r = x.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; });
+        if (target) drop(c, target);
+      };
+      c.onpointerup = end;
+      c.onpointercancel = end;
+    });
+    bins.forEach(x => x.onclick = () => {
+      if (chosen) drop(chosen, x);
+      else mascotSay('First tap a card, then tap its group.', 'happy');
+    });
+  };
+  next();
+}
 
 // Speed Round: as many answers as possible in 60 seconds.
 function runSpeed(skill, p) {

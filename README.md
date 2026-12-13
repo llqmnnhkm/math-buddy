@@ -1,16 +1,22 @@
 # Math Buddy 🐱
 
-A fun maths practice web app for two age groups, guided by **Kiko the cat**:
+A fun maths and science practice web app for two age groups, guided by **Kiko the cat**:
 
 * **Little Learners (Age 5):** counting, number recognition, adding and taking away, shapes, more and fewer, Malaysian coins, patterns
 * **Standard 5 (KSSR Year 5):** whole number operations, rounding to 1 000 000, fractions, decimals and percentages, money, decades and centuries, length, mass and volume, perimeter, area and volume of shapes, coordinates and ratio, bar charts
+* **Science, Little Learners:** living and non-living things, the five senses, animals (homes, food, coverings, movement), floating and sinking, magnets, weather and day and night
+* **Science, Standard 5** (following the KSSR Semakan Year 5 Science DSKP topics): the human skeleton, joints and blood circulation; animal survival and food chains; plant survival and seed dispersal; electricity (sources, series and parallel circuits, safety); heat and temperature; states of matter and the water cycle; rusting and fair tests; moon phases and constellations; simple and complex machines
 
 It is an offline first PWA with no login. Progress is saved on the device, and it can be installed to a phone or tablet home screen.
 
 ## Features
 
 * Two modes with their own look, picked per child profile
-* 16 games: Count With Me, Pop the Balloon, Add It Up, Shape Hunt, More or Less, Corner Shop, Pattern Train, Speed Round, Round the Rocket, Pizza Fractions, Night Market, Time Travel, Measure Up, Shape Builder, Treasure Map, Chart Detective
+* **Maths and Science:** a switch on the map picks the subject. Stars, eggs, the closet, quests and badges are shared, so any subject feeds the same rewards
+* 17 maths games: Count With Me, Pop the Balloon, Add It Up, Shape Hunt, More or Less, Corner Shop, Pattern Train, Feed the Monster, Speed Round, Round the Rocket, Pizza Fractions, Night Market, Time Travel, Measure Up, Shape Builder, Treasure Map, Chart Detective
+* 15 science games. Little Learners: Alive or Not?, Five Senses, Animal Friends, Float or Sink?, Magnet Magic, Sky and Weather. Standard 5: Body Builder, Wild Survival, Seed Travel, Circuit Lab, Heat Lab, Water Changes, Rust Busters, Moon and Stars, Machine Maker
+* **Sorting boards** (Alive or Not?, Float or Sink?, Magnet Magic, Seed Travel): tap a card then its group, or drag it there. A wrong group sends the card back with the reason. In Float or Sink the groups are water tanks, and floaters bob at the top
+* Science pictures are drawn in the app (about 90 drawings), plus a skeleton with highlighted bones and joints, circuits that can be broken or switched, a thermometer, moon phases, star patterns, rusting test tubes and food chains
 * Questions are generated on the fly, so practice never runs out
 * Adaptive levels (1 to 10) on every island: up after 4 of the last 5 correct, down after 2 wrong in a row
 * Read aloud for every question (Web Speech API), plus sound effects made with Web Audio (no audio files)
@@ -62,6 +68,8 @@ src/
   audio.js        Read aloud and sound effects
   fx.js           Kiko mascot and confetti
   art.js          Drawn animals, counting items, ten frames, stickers
+  sciart.js       Pictures for the Little Learners science islands
+  sci5art.js      Skeleton, circuits, thermometer, moon, stars, test tubes and food chains for Standard 5 science
   creatures.js    Hatchable creatures, eggs and island bosses
   icons.js        Bundled Phosphor icons (MIT)
   skills/         One file per skill (question generator)
@@ -93,6 +101,8 @@ export default {
   },
 };
 ```
+
+A science island adds `subject: 'sci'` and can use the helpers in `src/skills/sci_util.js`: `bankPicker` and `bankQuestion` turn a list of facts (each with a level, answer, wrong answers and a reason) into questions, and a `gameType: 'sort'` island also has a `board(level)` for the sorting game.
 
 Then import it in `src/skills/index.js`, give it a boss in `BOSSES` in `src/creatures.js`, and add the file to the `FILES` list in `sw.js`. `test/skills.test.mjs` fails if the boss or the `FILES` entry is missing, and checks every question has exactly one right answer among its choices. `src/skills/y5_measure.js` is the full version of this example.
 
