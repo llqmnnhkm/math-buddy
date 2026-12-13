@@ -1,7 +1,7 @@
 // Offline support: cache the app shell, serve from cache first.
 // Bump VERSION whenever you change any file. Phones then download the new
 // version in the background and show "Update ready. Tap to restart".
-const VERSION = 'mathbuddy-v30';
+const VERSION = 'mathbuddy-v31';
 const FILES = [
   './', './index.html', './styles.css', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
@@ -10,7 +10,7 @@ const FILES = [
   './src/skills/pre_count.js', './src/skills/pre_balloon.js', './src/skills/pre_add.js', './src/skills/pre_shapes.js',
   './src/skills/y5_speed.js', './src/skills/y5_fractions.js', './src/skills/y5_rounding.js', './src/skills/y5_money.js',
   './src/skills/pre_compare.js', './src/skills/pre_coins.js', './src/skills/y5_time.js', './src/skills/y5_measure.js', './src/skills/pre_pattern.js', './src/skills/pre_feed.js', './src/skills/y5_data.js', './src/skills/y5_coords.js', './src/skills/y5_space.js',
-  './src/sciart.js', './src/sci5art.js', './src/skills/pre_sci_animals.js', './src/skills/pre_sci_float.js', './src/skills/pre_sci_living.js', './src/skills/pre_sci_magnet.js', './src/skills/pre_sci_senses.js', './src/skills/pre_sci_weather.js', './src/skills/sci_util.js', './src/skills/y5_sci_body.js', './src/skills/y5_sci_circuit.js', './src/skills/y5_sci_heat.js', './src/skills/y5_sci_machine.js', './src/skills/y5_sci_matter.js', './src/skills/y5_sci_rust.js', './src/skills/y5_sci_seeds.js', './src/skills/y5_sci_space.js', './src/skills/y5_sci_survival.js',
+  './src/sciart.js', './src/sci5art.js', './src/sci5pics.js', './src/skills/pre_sci_animals.js', './src/skills/pre_sci_float.js', './src/skills/pre_sci_living.js', './src/skills/pre_sci_magnet.js', './src/skills/pre_sci_senses.js', './src/skills/pre_sci_weather.js', './src/skills/sci_util.js', './src/skills/y5_sci_body.js', './src/skills/y5_sci_circuit.js', './src/skills/y5_sci_heat.js', './src/skills/y5_sci_machine.js', './src/skills/y5_sci_matter.js', './src/skills/y5_sci_rust.js', './src/skills/y5_sci_seeds.js', './src/skills/y5_sci_space.js', './src/skills/y5_sci_survival.js',
 ];
 
 self.addEventListener('install', e => {

@@ -860,6 +860,20 @@ body.mode-pre .tip-text { font-size: 1.3rem; }
 @keyframes tipFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tipPop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
+/* ---------- Standard 5 science pictures ---------- */
+.choices.skels { grid-template-columns: repeat(2, 1fr); }
+.pchoice.skel .skeleton { width: 64px; height: 124px; display: block; }
+.visual-stack { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.visual-stack .sci-pic { width: 110px; height: 110px; }
+.chain-link { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 8px; }
+.chain-link .art { width: 46px; height: 46px; }
+.chain-link small { font-size: .8rem; font-weight: 900; }
+.chain-link.blank { min-width: 62px; min-height: 64px; justify-content: center; }
+.chain-q { font-size: 1.8rem; font-weight: 900; }
+.chain { gap: 4px; }
+.chain-arrow { font-size: 1.1rem; }
+.choices.pics .pchoice b { font-size: .9rem; line-height: 1.2; text-align: center; }
+
 @media (max-width: 480px) {
   /* Phones: the map bar has 7 things in it, so everything gets a little smaller and the name hides behind the animal. */
   .topbar { gap: 5px; padding-left: 8px; padding-right: 8px; }

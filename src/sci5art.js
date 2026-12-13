@@ -156,7 +156,7 @@ export function tubes(list) {
 }
 
 /* ---------- Food chain ---------- */
-export const chainVisual = (names, hide = -1) => `<div class="chain">${names.map((n, k) => `${k ? `<span class="chain-arrow" aria-hidden="true">→</span>` : ''}<span class="chain-link ${k === hide ? 'blank' : ''}">${k === hide ? '?' : n}</span>`).join('')}</div>`;
+export const chainVisual = (names, hide = -1, art = () => '') => `<div class="chain">${names.map((n, k) => `${k ? `<span class="chain-arrow" aria-hidden="true">→</span>` : ''}<span class="chain-link ${k === hide ? 'blank' : ''}">${k === hide ? '<span class="chain-q">?</span>' : `${art(n)}<small>${n}</small>`}</span>`).join('')}</div>`;
 
 /* ---------- Data table ---------- */
 export const dataTable = (head, rows) => `<div class="table-wrap sci-table"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;

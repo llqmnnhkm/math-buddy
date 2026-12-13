@@ -1,6 +1,7 @@
 // Pictures for the science islands, drawn in Kiko's style (viewBox 64 x 64, flat colours, dark ink).
 // Each one has a short label, read aloud for little learners.
 import { ANIMALS, ITEMS, animal, item } from './art.js';
+import { PICS5 } from './sci5pics.js';
 
 const INK = '#2d2a32';
 const shine = (x, y, rx = 4, ry = 6) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".45"/>`;
@@ -120,6 +121,8 @@ export const PICS = {
   plant: { label: 'plant', svg: `<path d="M18 42 H46 L42 60 H22Z" fill="#e07a4a"/><rect x="16" y="38" width="32" height="7" rx="2" fill="#c9653a"/><path d="M32 40 V14" stroke="#43a047" stroke-width="3.5"/><path d="M32 30 C20 30 14 22 14 14 C26 14 32 20 32 30Z M32 22 C44 22 50 14 50 6 C38 6 32 12 32 22Z" fill="#6bcb77"/>` },
   wiltedplant: { label: 'dry plant', svg: `<path d="M18 42 H46 L42 60 H22Z" fill="#e07a4a"/><rect x="16" y="38" width="32" height="7" rx="2" fill="#c9653a"/><path d="M32 40 C32 30 30 22 38 18" stroke="#9a8a4a" stroke-width="3.5" fill="none"/><path d="M34 26 C26 30 20 36 18 44 C26 40 32 34 34 26Z M38 18 C46 20 50 26 50 34 C44 30 40 26 38 18Z" fill="#c9b45a"/>` },
 };
+
+Object.assign(PICS, PICS5); // the Standard 5 pictures live in sci5pics.js
 
 // Animals and items already drawn for the maths islands can be used by name too.
 const OLD_LABEL = { apple: 'apple', fish: 'fish', star: 'star', car: 'toy car', flower: 'flower', ball: 'ball', cookie: 'cookie', bird: 'bird' };

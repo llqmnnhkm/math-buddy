@@ -18,7 +18,7 @@ It is an offline first PWA with no login. Progress is saved on the device, and i
 * **Tip popup after a mistake (every game, every level):** the first wrong answer on a question opens a tip that explains how to get it, read aloud, with Hear it. It covers the game until the child taps OK, so it cannot be skipped, and stays under the question afterwards. Sorting boards show the card's reason, Feed the Monster says how many to give, boss battles show it before the next question, and the Speed Round clock pauses while the tip is open
 * **Learning levels (science levels 1 to 3):** every question starts with a lesson card (the picture, the answer and the fact, read aloud, with Hear it again), then asks about it. On sorting boards, tapping a card lights up its group and Kiko explains why. Wrong answers here never move a child down a level and are not added to Practise my mistakes. From level 4 the science islands quiz as normal
 * **Sorting boards** (Alive or Not?, Float or Sink?, Magnet Magic, Seed Travel): tap a card then its group, or drag it there. A wrong group sends the card back with the reason. In Float or Sink the groups are water tanks, and floaters bob at the top
-* Science pictures are drawn in the app (about 90 drawings), plus a skeleton with highlighted bones and joints, circuits that can be broken or switched, a thermometer, moon phases, star patterns, rusting test tubes and food chains
+* Science pictures are drawn in the app (about 90 for Little Learners and over 100 for Standard 5: organs, animals, food chain members, seeds, circuit parts, heat and water examples, rusty things and machines). Bone and joint answers are little skeletons with the part marked, organ and food chain answers are pictures, and most questions show a picture. There is also a skeleton with highlighted bones and joints, circuits that can be broken or switched, a thermometer, moon phases, star patterns, rusting test tubes and food chains
 * Questions are generated on the fly, so practice never runs out
 * Adaptive levels (1 to 10) on every island: up after 4 of the last 5 correct, down after 2 wrong in a row
 * Read aloud for every question (Web Speech API), plus sound effects made with Web Audio (no audio files)
@@ -71,6 +71,7 @@ src/
   fx.js           Kiko mascot and confetti
   art.js          Drawn animals, counting items, ten frames, stickers
   sciart.js       Pictures for the Little Learners science islands
+  sci5pics.js     Pictures for the Standard 5 science islands (merged into sciart.js)
   sci5art.js      Skeleton, circuits, thermometer, moon, stars, test tubes and food chains for Standard 5 science
   creatures.js    Hatchable creatures, eggs and island bosses
   icons.js        Bundled Phosphor icons (MIT)

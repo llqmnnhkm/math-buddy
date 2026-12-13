@@ -1,21 +1,22 @@
 import { pick, shuffle } from './util.js';
 import { SUBJECT, bankPicker, bankQuestion } from './sci_util.js';
+import { pic } from '../sciart.js';
 import { tubes } from '../sci5art.js';
 
 // Rust Busters (Rusting, DSKP Year 5 topic 7, with the science process skills from topic 1):
 // what rusts, what rusting needs (air and water), how to stop it, and the classic three test tube experiment.
 const RUSTS = [
-  ['Iron nail', true, 'An iron nail is made of iron, so it can rust.'],
-  ['Steel bicycle chain', true, 'Steel is mostly iron, so a steel chain can rust.'],
-  ['Iron gate', true, 'An iron gate rusts if it is not painted.'],
-  ['Steel wool', true, 'Steel wool is made of iron, and its thin strands rust very quickly.'],
-  ['Zinc roof that is scratched', true, 'Under the zinc is iron. Once the coating is scratched, the iron underneath can rust.'],
-  ['Plastic bottle', false, 'Plastic does not rust. Only iron and things made from iron, like steel, rust.'],
-  ['Aluminium can', false, 'Aluminium does not rust. Rust only forms on iron and steel.'],
-  ['Wooden spoon', false, 'Wood does not rust. It may rot, but that is different.'],
-  ['Copper wire', false, 'Copper does not rust (it can turn green, but that is not rust).'],
-  ['Glass jar', false, 'Glass does not rust.'],
-  ['Gold ring', false, 'Gold does not rust.'],
+  ['Iron nail', true, 'An iron nail is made of iron, so it can rust.', 'nail'],
+  ['Steel bicycle chain', true, 'Steel is mostly iron, so a steel chain can rust.', 'chain'],
+  ['Iron gate', true, 'An iron gate rusts if it is not painted.', 'gate'],
+  ['Steel wool', true, 'Steel wool is made of iron, and its thin strands rust very quickly.', 'steelwool'],
+  ['Zinc roof that is scratched', true, 'Under the zinc is iron. Once the coating is scratched, the iron underneath can rust.', 'zincroof'],
+  ['Plastic bottle', false, 'Plastic does not rust. Only iron and things made from iron, like steel, rust.', 'bottle'],
+  ['Aluminium can', false, 'Aluminium does not rust. Rust only forms on iron and steel.', 'can'],
+  ['Wooden spoon', false, 'Wood does not rust. It may rot, but that is different.', 'woodspoon'],
+  ['Copper wire', false, 'Copper does not rust (it can turn green, but that is not rust).', 'copperwire'],
+  ['Glass jar', false, 'Glass does not rust.', 'jar'],
+  ['Gold ring', false, 'Gold does not rust.', 'goldring'],
 ];
 function rustsQuestion() {
   const yes = shuffle(RUSTS.filter(r => r[1]));
@@ -26,8 +27,8 @@ function rustsQuestion() {
   return {
     prompt: askYes ? 'Which one can rust?' : 'Which one will NOT rust?',
     answer: right[0],
-    choices: shuffle([right, ...wrong]).map(r => r[0]),
-    choiceClass: 'words',
+    choices: shuffle([right, ...wrong]).map(r => ({ html: `<span class="pchoice">${pic(r[3])}<b>${r[0]}</b></span>`, value: r[0] })),
+    choiceClass: 'pics',
     explanation: right[2],
   };
 }
@@ -47,19 +48,19 @@ function experiment(level) {
 }
 
 const BANK = [
-  { lv: 1, q: 'Rust is a brown, flaky layer that forms on…', a: 'Iron and steel', w: ['Plastic', 'Wood', 'Glass'], why: 'Only iron, and things made from iron like steel, can rust.' },
-  { lv: 2, q: 'What does iron need to rust?', a: 'Air and water', w: ['Only sunlight', 'Only heat', 'Oil and sand'], why: 'Iron rusts when it is in contact with both air (oxygen) and water.' },
-  { lv: 3, q: 'Why do bicycles rust faster when left out in the rain?', a: 'They are wet and open to the air', w: ['Rain is hot', 'Rain makes them heavier', 'The sun dries them'], why: 'Rain gives the water, and the air is all around, so the iron parts rust.' },
-  { lv: 3, q: 'How is a rusty object different?', a: 'It becomes weak and crumbly', w: ['It becomes stronger', 'It becomes shinier', 'It becomes lighter and shinier'], why: 'Rust is brittle and flakes off, making the metal weaker.' },
-  { lv: 4, q: 'How can we stop an iron gate from rusting?', a: 'Paint it', w: ['Wash it every day', 'Leave it in the rain', 'Scratch it'], why: 'Paint keeps air and water away from the iron.' },
-  { lv: 4, q: 'How can we stop a bicycle chain from rusting?', a: 'Put oil or grease on it', w: ['Paint it with water', 'Leave it wet', 'Hit it with a hammer'], why: 'Oil or grease coats the chain and keeps air and water out, and still lets it move.' },
-  { lv: 5, q: 'Zinc roofs are iron sheets covered in zinc. Why?', a: 'The zinc coating stops the iron rusting', w: ['Zinc makes the roof heavier', 'Zinc makes it rain less', 'Zinc makes it hotter'], why: 'Covering iron with zinc (galvanising) keeps air and water away from the iron.' },
-  { lv: 5, q: 'Dish racks are often covered with plastic. Why?', a: 'To keep water and air away from the metal', w: ['To make them heavier', 'To make them hotter', 'To make them rust faster'], why: 'A plastic coating stops water and air touching the metal, so it does not rust.' },
-  { lv: 6, q: 'Why are food cans coated with a thin layer of tin?', a: 'To stop the steel can from rusting', w: ['To make the food sweeter', 'To make the can stronger', 'To keep the food cold'], why: 'Tin plating keeps air and water away from the steel.' },
-  { lv: 6, q: 'Why is it good to stop things from rusting?', a: 'Rusty things become weak, unsafe and need replacing', w: ['Rust makes things cleaner', 'Rust makes things lighter', 'Rust is good for metal'], why: 'Preventing rust saves money and keeps bridges, cars and tools safe.' },
+  { lv: 1, q: 'Rust is a brown, flaky layer that forms on…', a: 'Iron and steel', w: ['Plastic', 'Wood', 'Glass'], pic: 'rustynail', why: 'Only iron, and things made from iron like steel, can rust.' },
+  { lv: 2, q: 'What does iron need to rust?', a: 'Air and water', w: ['Only sunlight', 'Only heat', 'Oil and sand'], pic: ['nail', 'water'], why: 'Iron rusts when it is in contact with both air (oxygen) and water.' },
+  { lv: 3, q: 'Why do bicycles rust faster when left out in the rain?', a: 'They are wet and open to the air', w: ['Rain is hot', 'Rain makes them heavier', 'The sun dries them'], pic: 'bicycle', why: 'Rain gives the water, and the air is all around, so the iron parts rust.' },
+  { lv: 3, q: 'How is a rusty object different?', a: 'It becomes weak and crumbly', w: ['It becomes stronger', 'It becomes shinier', 'It becomes lighter and shinier'], pic: 'rustynail', why: 'Rust is brittle and flakes off, making the metal weaker.' },
+  { lv: 4, q: 'How can we stop an iron gate from rusting?', a: 'Paint it', w: ['Wash it every day', 'Leave it in the rain', 'Scratch it'], pic: 'gate', why: 'Paint keeps air and water away from the iron.' },
+  { lv: 4, q: 'How can we stop a bicycle chain from rusting?', a: 'Put oil or grease on it', w: ['Paint it with water', 'Leave it wet', 'Hit it with a hammer'], pic: 'chain', why: 'Oil or grease coats the chain and keeps air and water out, and still lets it move.' },
+  { lv: 5, q: 'Zinc roofs are iron sheets covered in zinc. Why?', a: 'The zinc coating stops the iron rusting', w: ['Zinc makes the roof heavier', 'Zinc makes it rain less', 'Zinc makes it hotter'], pic: 'zincroof', why: 'Covering iron with zinc (galvanising) keeps air and water away from the iron.' },
+  { lv: 5, q: 'Dish racks are often covered with plastic. Why?', a: 'To keep water and air away from the metal', w: ['To make them heavier', 'To make them hotter', 'To make them rust faster'], pic: 'dishrack', why: 'A plastic coating stops water and air touching the metal, so it does not rust.' },
+  { lv: 6, q: 'Why are food cans coated with a thin layer of tin?', a: 'To stop the steel can from rusting', w: ['To make the food sweeter', 'To make the can stronger', 'To keep the food cold'], pic: 'tin', why: 'Tin plating keeps air and water away from the steel.' },
+  { lv: 6, q: 'Why is it good to stop things from rusting?', a: 'Rusty things become weak, unsafe and need replacing', w: ['Rust makes things cleaner', 'Rust makes things lighter', 'Rust is good for metal'], pic: 'rustynail', why: 'Preventing rust saves money and keeps bridges, cars and tools safe.' },
   { lv: 8, q: 'In a fair test, what do we call the thing we change on purpose?', a: 'The variable we change (manipulated variable)', w: ['The variable we measure (responding variable)', 'The variable we keep the same (constant variable)'], why: 'We change one thing on purpose. We measure what happens. Everything else stays the same.' },
-  { lv: 9, q: 'Ali wants to find out if salt water makes iron rust faster. What should he change?', a: 'Salt water or tap water', w: ['The size of the nails', 'The type of nail', 'How long he waits for each tube'], why: 'He changes only the type of water. Everything else stays the same so the test is fair.' },
-  { lv: 10, q: 'Why do cars near the sea rust faster?', a: 'The air is wet and salty, and salt speeds up rusting', w: ['The sea air is too cold', 'There is less air at the beach', 'Sand protects the cars'], why: 'Salty, damp air makes iron rust faster.' },
+  { lv: 9, q: 'Ali wants to find out if salt water makes iron rust faster. What should he change?', a: 'Salt water or tap water', w: ['The size of the nails', 'The type of nail', 'How long he waits for each tube'], pic: ['nail', 'water'], why: 'He changes only the type of water. Everything else stays the same so the test is fair.' },
+  { lv: 10, q: 'Why do cars near the sea rust faster?', a: 'The air is wet and salty, and salt speeds up rusting', w: ['The sea air is too cold', 'There is less air at the beach', 'Sand protects the cars'], pic: 'car', why: 'Salty, damp air makes iron rust faster.' },
 ];
 const facts = bankPicker(BANK);
 
