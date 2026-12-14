@@ -50,14 +50,14 @@ Parent corner (behind a maths gate) → progress per child, reset, delete
 
 | KSSR topic | Skill | Status |
 |---|---|---|
-| 1. Whole numbers and operations | Speed Round, Round the Rocket | ✅ Done |
-| 2. Fractions, decimals and percentages | Pizza Fractions | ✅ Done |
-| 3. Money | Night Market | ✅ Done |
-| 4. Time | Time Travel (decades, centuries) | ✅ Done |
+| 1. Whole numbers and operations | Speed Round, Number Detective (place value, words, patterns, primes, estimation, mixed operations, unknowns), Round the Rocket | ✅ Done |
+| 2. Fractions, decimals and percentages | Pizza Fractions (incl. multiplying fractions and mixed numbers, decimal +, −, ×, ÷, percentages over 100%) | ✅ Done |
+| 3. Money | Night Market (incl. savings vs investment, simple and compound interest, credit, cash vs credit price, debt) | ✅ Done |
+| 4. Time | Time Travel (decades, centuries, hours, days, weeks, months, fractions and decimals of units, adding and taking away time, end times) | ✅ Done |
 | 5. Measurement (length, mass, volume) | Measure Up | ✅ Done |
-| 6. Space (angles, polygons, perimeter, area, volume) | Shape Builder (perimeter, area, volume) | ✅ Done |
+| 6. Space (angles, polygons, perimeter, area, volume) | Shape Builder (perimeter, area, volume), Polygon Lab (regular polygons to 8 sides, symmetry, diagonals, angles, combined shapes and cuboids) | ✅ Done |
 | 7. Coordinates, ratio and proportion | Treasure Map | ✅ Done |
-| 8. Data handling | Chart Detective (bar charts) | ✅ Done |
+| 8. Data handling | Chart Detective (bar charts, pie charts, mode, median, mean, range) | ✅ Done |
 
 ### Science
 

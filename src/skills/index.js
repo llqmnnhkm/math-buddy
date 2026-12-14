@@ -16,6 +16,8 @@ import y5Measure from './y5_measure.js';
 import y5Space from './y5_space.js';
 import y5Coords from './y5_coords.js';
 import y5Data from './y5_data.js';
+import y5Number from './y5_number.js';
+import y5Polygon from './y5_polygon.js';
 import prePattern from './pre_pattern.js';
 import preFeed from './pre_feed.js';
 import preSciLiving from './pre_sci_living.js';
@@ -36,7 +38,7 @@ import y5SciMachine from './y5_sci_machine.js';
 
 export const SKILLS = [
   preCount, preBalloon, preAdd, preShapes, preCompare, preCoins, prePattern, preFeed,
-  y5Speed, y5Rounding, y5Fractions, y5Money, y5Time, y5Measure, y5Space, y5Coords, y5Data,
+  y5Speed, y5Number, y5Rounding, y5Fractions, y5Money, y5Time, y5Measure, y5Space, y5Polygon, y5Coords, y5Data,
   preSciLiving, preSciSenses, preSciAnimals, preSciFloat, preSciMagnet, preSciWeather,
   y5SciBody, y5SciSurvival, y5SciSeeds, y5SciCircuit, y5SciHeat, y5SciMatter, y5SciRust, y5SciSpace, y5SciMachine,
 ];

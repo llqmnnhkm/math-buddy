@@ -1,6 +1,7 @@
-import { rand, pick, fmtNum, withDistractors, frac, fracWords, malay } from './util.js';
+import { rand, pick, shuffle, fmtNum, withDistractors, frac, fracWords, malay } from './util.js';
 
-// Time (KSSR Year 5, topic 4): years, decades and centuries.
+// Time (KSSR Year 5, topic 4): years, decades and centuries, plus hours, minutes, days, weeks and
+// months: changing units (with fractions and decimals), adding and subtracting time, and durations.
 const UNITS = [
   { one: 'decade', many: 'decades', years: 10 },
   { one: 'century', many: 'centuries', years: 100 },
@@ -41,16 +42,139 @@ const MEANING = [
   })),
 ];
 
+/* ---------- Hours, minutes, days, weeks and months ---------- */
+
+// big unit, small unit, how many small in one big, and the fractions that give whole answers.
+const PAIRS = [
+  { big: 'hour', bigs: 'hours', small: 'minutes', size: 60, dens: [2, 3, 4, 5, 6, 10, 12], decs: [0.1, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.75, 0.8, 0.9] },
+  { big: 'day', bigs: 'days', small: 'hours', size: 24, dens: [2, 3, 4, 6, 8, 12], decs: [0.25, 0.5, 0.75] },
+  { big: 'week', bigs: 'weeks', small: 'days', size: 7, dens: [7], decs: [] },
+  { big: 'year', bigs: 'years', small: 'months', size: 12, dens: [2, 3, 4, 6, 12], decs: [0.25, 0.5, 0.75] },
+];
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const word = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const sOpt = t => ({ html: t, value: t });
+
+function convert(level) {
+  const u = pick(PAIRS);
+  const kind = level <= 4 ? pick(['whole', 'frac']) : pick(['frac', 'dec', 'mixed', 'back']);
+  if (kind === 'whole' || (kind === 'dec' && !u.decs.length)) {
+    const n = rand(2, 9), m = rand(1, u.size - 1);
+    const ans = n * u.size + m;
+    return {
+      prompt: `How many ${u.small} are in ${n} ${u.bigs} ${m} ${m === 1 ? u.small.slice(0, -1) : u.small}?`,
+      answer: ans,
+      choices: choose(ans, [n * 100 + m, n * 10 + m, ans + u.size, ans - u.size, n * u.size]),
+      explanation: `1 ${u.big} = ${u.size} ${u.small}. ${n} × ${u.size} = ${n * u.size}, then add ${m}: ${ans} ${u.small}.`,
+    };
+  }
+  if (kind === 'frac') {
+    const d = pick(u.dens);
+    let n = rand(1, d - 1);
+    while (gcd(n, d) !== 1) n = rand(1, d - 1);
+    const ans = (u.size / d) * n;
+    return {
+      prompt: `How many ${u.small} are in ${frac(n, d).html} of ${u.big === 'hour' ? 'an' : 'a'} ${u.big}?`,
+      speak: `How many ${u.small} are in ${fracWords(n, d)} of a ${u.big}?`,
+      answer: ans,
+      choices: choose(ans, [u.size / d, ans + u.size / d, u.size - ans, n * 10, ans * 2, u.size, ans + 1, n + d]),
+      explanation: `1 ${u.big} = ${u.size} ${u.small}. ${u.size} ÷ ${d} = ${u.size / d}, and ${n} × ${u.size / d} = ${ans} ${u.small}.`,
+    };
+  }
+  if (kind === 'dec' || kind === 'mixed') {
+    const whole = rand(1, level >= 8 ? 9 : 4);
+    const part = u.decs.length ? pick(u.decs) : 0;
+    const x = whole + part;
+    const ans = Math.round(x * u.size);
+    const shown = String(x);
+    return {
+      prompt: `How many ${u.small} are in ${shown} ${u.bigs}?`,
+      answer: ans,
+      choices: choose(ans, [whole * u.size + Math.round(part * 100), whole * 100 + Math.round(part * 100), ans + u.size, whole * u.size]),
+      explanation: `1 ${u.big} = ${u.size} ${u.small}. ${shown} × ${u.size} = ${ans} ${u.small}${part ? ` (${whole} × ${u.size} = ${whole * u.size}, and ${part} × ${u.size} = ${Math.round(part * u.size)})` : ''}.`,
+    };
+  }
+  // back: small units to big and small, as words
+  const n = rand(1, 9), m = rand(1, u.size - 1);
+  const total = n * u.size + m;
+  const say = (a, b) => `${word(a, u.big, u.bigs)} ${word(b, u.small.slice(0, -1), u.small)}`;
+  const ans = say(n, m);
+  const wrong = [say(Math.floor(total / 100), total % 100), say(n + 1, m), say(n, (m + 10) % u.size || 1), say(Math.floor(total / 10), total % 10), say(n - 1 || n + 2, m)];
+  return {
+    prompt: `Change ${total} ${u.small} into ${u.bigs} and ${u.small}.`,
+    answer: ans,
+    choices: withDistractors(sOpt(ans), wrong.filter(w => w !== ans && !w.startsWith('0 ')).map(sOpt), 4, x => x.value),
+    choiceClass: 'words two',
+    explanation: `${total} ÷ ${u.size} = ${n} remainder ${m}. So ${total} ${u.small} = ${ans}.`,
+  };
+}
+
+/** Add or take away two amounts of time, like 2 days 15 hours + 1 day 18 hours. */
+function addTime(level) {
+  const u = pick(PAIRS);
+  const small1 = u.small.slice(0, -1);
+  const say = t => `${word(Math.floor(t / u.size), u.big, u.bigs)} ${word(t % u.size, small1, u.small)}`;
+  const mk = () => rand(1, level >= 8 ? 9 : 5) * u.size + rand(1, u.size - 1);
+  let a = mk(), b = mk();
+  const plus = Math.random() < 0.5;
+  if (!plus) {
+    // Make it need borrowing most of the time.
+    while (a <= b || (a % u.size >= b % u.size && Math.random() < 0.7)) { a = mk(); b = mk(); }
+  }
+  if ((plus ? a + b : a - b) % u.size === 0) return addTime(level); // keep "0 days" out of the answers
+  const ans = plus ? a + b : a - b;
+  const op = plus ? '+' : '−';
+  const naive = plus ? (Math.floor(a / u.size) + Math.floor(b / u.size)) * u.size + ((a % u.size) + (b % u.size)) % 100 : Math.abs(Math.floor(a / u.size) - Math.floor(b / u.size)) * u.size + Math.abs((a % u.size) - (b % u.size));
+  const wrong = [naive, ans + u.size, ans - u.size, ans + 1, ans - 1].filter(t => t > u.size && t !== ans && t % u.size !== 0);
+  return {
+    prompt: `Work it out: <b>${say(a)} ${op} ${say(b)}</b>`,
+    speak: `${say(a)} ${plus ? 'plus' : 'take away'} ${say(b)}`,
+    visual: undefined,
+    answer: say(ans),
+    choices: withDistractors(sOpt(say(ans)), shuffle(wrong).map(t => sOpt(say(t))), 4, x => x.value),
+    choiceClass: 'words two',
+    explanation: plus
+      ? `Add the ${u.small}: ${a % u.size} + ${b % u.size} = ${(a % u.size) + (b % u.size)}.${(a % u.size) + (b % u.size) >= u.size ? ` That is ${u.size} or more, so change ${u.size} ${u.small} into 1 ${u.big}.` : ''} Then add the ${u.bigs}. Answer: ${say(ans)}.`
+      : `${a % u.size < b % u.size ? `You cannot take ${b % u.size} from ${a % u.size}, so change 1 ${u.big} into ${u.size} ${u.small}: ${a % u.size} + ${u.size} = ${(a % u.size) + u.size}. ` : ''}Take away the ${u.small}, then the ${u.bigs}. Answer: ${say(ans)}.`,
+  };
+}
+
+/** When does it end? Start time plus a duration, on a 12 hour clock. */
+function endTime() {
+  const sh = rand(1, 6), sm = pick([0, 10, 15, 20, 30, 40, 45, 50]);
+  const dh = rand(1, 4), dm = pick([5, 15, 20, 25, 35, 40, 50]);
+  const start = sh * 60 + sm, end = start + dh * 60 + dm;
+  const clock = t => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} p.m.`;
+  const ans = clock(end);
+  const ev = pick(['A movie', 'A football match', 'A school trip', 'A family picnic', 'A concert']);
+  const wrong = [end + 60, end - 60, end + 10, end - 10, start + dh * 100 + dm].filter(t => t < 12 * 60 && t > start && t !== end && t % 60 < 60);
+  return {
+    prompt: `${ev} starts at ${clock(start)} and lasts ${word(dh, 'hour', 'hours')} ${dm} minutes. What time does it end?`,
+    answer: ans,
+    choices: withDistractors(sOpt(ans), shuffle(wrong).map(t => sOpt(clock(t))), 4, x => x.value),
+    choiceClass: 'words two',
+    explanation: `${clock(start)} + ${dh} ${dh === 1 ? 'hour' : 'hours'} = ${clock(start + dh * 60)}. Then + ${dm} minutes = ${ans}.`,
+  };
+}
+
+function clockQuestion(level) {
+  if (level >= 6 && Math.random() < 0.3) return endTime();
+  if (level >= 5 && Math.random() < 0.5) return addTime(level);
+  return convert(level);
+}
+
 export default {
   id: 'y5_time',
   mode: 'y5',
   name: 'Time Travel',
-  topic: 'Decades & centuries',
+  topic: 'Centuries, hours & durations',
   icon: 'hourglass',
   hue: 50,
   gameType: 'choice',
   // st is this child's saved record for the island; st.learn is how far they are through the learning questions.
   generate(level, st = {}) {
+    // Hours, minutes, days, weeks and months, mixed in from level 3.
+    if (level >= 3 && Math.random() < 0.4) return clockQuestion(level);
     if (level === 7) {
       // Years and months, with more years: 15 years and 7 months.
       const y = rand(10, 25), m = rand(1, 11);

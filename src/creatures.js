@@ -240,6 +240,8 @@ export const BOSSES = {
   pre_pattern: { name: 'Loco Loop', color: '#6cc04a', body: 'round', eyes: 2, top: 'antenna', mouth: 'teeth' },
   y5_data: { name: 'Graph Goblin', color: '#5b7cfa', body: 'blob', eyes: 3, top: 'tuft', mouth: 'teeth' },
   y5_coords: { name: 'Captain Grid', color: '#8bbf3a', body: 'pear', eyes: 2, top: 'horns', mouth: 'teeth' },
+  y5_number: { name: 'Digit Bandit', color: '#7b5cd6', body: 'round', eyes: 3, top: 'antenna', mouth: 'teeth' },
+  y5_polygon: { name: 'Hexa Hulk', color: '#e0892b', body: 'blob', eyes: 2, top: 'horns', mouth: 'teeth' },
   y5_space: { name: 'Block Boss', color: '#c45bd6', body: 'round', eyes: 3, top: 'spikes', mouth: 'teeth' },
   pre_sci_living: { name: 'Rocky Rumble', color: '#7fae5a', body: 'round', eyes: 2, top: 'tuft', mouth: 'teeth' },
   pre_sci_senses: { name: 'Sniffle Snoot', color: '#b57cf0', body: 'pear', eyes: 3, top: 'antenna', mouth: 'teeth' },

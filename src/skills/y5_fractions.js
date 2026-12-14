@@ -23,6 +23,152 @@ const CONVERT = [
   [1, 10, 10], [3, 10, 30], [7, 10, 70], [9, 10, 90], [1, 20, 5], [3, 20, 15], [7, 20, 35], [1, 25, 4],
 ];
 
+/* ---------- Year 5 extras: multiplying fractions, decimal operations, percentages over 100% ---------- */
+
+const gcd = (x, y) => (y ? gcd(y, x % y) : x);
+/** A fraction in lowest terms, shown as a mixed number when it is more than 1. value stays "n/d" (or a whole number). */
+function nice(n, d) {
+  const g = gcd(n, d);
+  n /= g; d /= g;
+  if (d === 1) return { html: String(n), value: String(n) };
+  const w = Math.floor(n / d), r = n % d;
+  return { html: w ? `<span class="mixed">${w}${frac(r, d).html}</span>` : frac(n, d).html, value: `${n}/${d}` };
+}
+const mixedHtml = (w, n, d) => `<span class="mixed">${w}${frac(n, d).html}</span>`;
+const numKey = x => (Number(x.value.split('/')[0]) / Number(x.value.split('/')[1] || 1)).toFixed(6);
+const fracChoices = (ans, wrong) => withDistractors(ans, shuffle(wrong.filter(w => w[0] > 0 && w[1] > 0)).map(([n, d]) => nice(n, d)), 4, numKey);
+
+function multiply(level) {
+  const kind = level <= 5 ? pick(['whole', 'proper']) : pick(['whole', 'proper', 'mixed', 'mixed']);
+  if (kind === 'whole') {
+    const d = pick([2, 3, 4, 5, 6, 8, 10]), n = rand(1, d - 1), w = rand(2, 9);
+    return {
+      prompt: `Work it out: <b>${w} × ${frac(n, d).html}</b>`,
+      speak: `${w} times ${fracWords(n, d)}`,
+      answer: nice(w * n, d).value,
+      choices: fracChoices(nice(w * n, d), [[n, w * d], [w + n, d], [w * n, w * d === d ? d + 1 : d * w], [w * n + 1, d], [w * n, d + 1]]),
+      explanation: `Multiply the top by ${w}: ${w} × ${n} = ${w * n}, so ${w * n}/${d}. That is ${nice(w * n, d).html.includes('mixed') ? 'more than 1, so write it as a mixed number' : 'the answer'}.`,
+    };
+  }
+  if (kind === 'proper') {
+    const [d1, d2] = [pick([2, 3, 4, 5, 6]), pick([2, 3, 4, 5, 6, 8])];
+    const n1 = rand(1, d1 - 1), n2 = rand(1, d2 - 1);
+    return {
+      prompt: `Work it out: <b>${frac(n1, d1).html} × ${frac(n2, d2).html}</b>`,
+      speak: `${fracWords(n1, d1)} times ${fracWords(n2, d2)}`,
+      answer: nice(n1 * n2, d1 * d2).value,
+      choices: fracChoices(nice(n1 * n2, d1 * d2), [[n1 + n2, d1 + d2], [n1 * n2, d1 + d2], [n1 * d2, d1 * n2], [n1 * n2 + 1, d1 * d2], [n1 + n2, d1 * d2]]),
+      explanation: `Top times top: ${n1} × ${n2} = ${n1 * n2}. Bottom times bottom: ${d1} × ${d2} = ${d1 * d2}. So ${n1 * n2}/${d1 * d2}, simplified.`,
+    };
+  }
+  // mixed number × whole number or proper fraction
+  const d = pick([2, 3, 4, 5]), n = rand(1, d - 1), w = rand(1, 4);
+  const top = w * d + n;
+  if (Math.random() < 0.5) {
+    const k = rand(2, 6);
+    return {
+      prompt: `Work it out: <b>${mixedHtml(w, n, d)} × ${k}</b>`,
+      speak: `${w} and ${fracWords(n, d)} times ${k}`,
+      answer: nice(top * k, d).value,
+      choices: fracChoices(nice(top * k, d), [[w * k * d + n, d], [(w * k) * d + n * k + d, d], [top * k, d * k], [top * k + 1, d]]),
+      explanation: `Change ${w} ${n}/${d} into ${top}/${d}. Then ${top}/${d} × ${k} = ${top * k}/${d}.`,
+    };
+  }
+  const d2 = pick([2, 3, 4, 5, 6]), n2 = rand(1, d2 - 1);
+  return {
+    prompt: `Work it out: <b>${mixedHtml(w, n, d)} × ${frac(n2, d2).html}</b>`,
+    speak: `${w} and ${fracWords(n, d)} times ${fracWords(n2, d2)}`,
+    answer: nice(top * n2, d * d2).value,
+    choices: fracChoices(nice(top * n2, d * d2), [[(w * d2 + n * n2) , d * d2], [w * d * d2 + n * n2, d * d2], [top * n2, d + d2], [top + n2, d * d2]]),
+    explanation: `Change ${w} ${n}/${d} into ${top}/${d}. Then ${top} × ${n2} = ${top * n2} on top and ${d} × ${d2} = ${d * d2} below: ${top * n2}/${d * d2}.`,
+  };
+}
+
+const d3 = v => String(Number(v.toFixed(3)));
+function decimals(level) {
+  const kind = pick(level <= 5 ? ['add', 'sub', 'mul'] : ['add', 'sub', 'mul', 'div', 'ten', 'ten']);
+  const sOpt = v => ({ html: v, value: v });
+  const pick2 = () => rand(10, level >= 8 ? 9999 : 999) / pick([10, 100]);
+  let a, b, ans, op, why;
+  if (kind === 'add' || kind === 'sub') {
+    a = pick2(); b = pick2();
+    if (kind === 'sub' && a < b) [a, b] = [b, a];
+    if (a === b) return decimals(level);
+    ans = kind === 'add' ? a + b : a - b;
+    op = kind === 'add' ? '+' : '−';
+    why = `Line up the decimal points, then ${kind === 'add' ? 'add' : 'take away'} like whole numbers: ${d3(a)} ${op} ${d3(b)} = ${d3(ans)}.`;
+  } else if (kind === 'mul') {
+    a = rand(11, 999) / 100; b = rand(2, 9);
+    ans = a * b; op = '×';
+    why = `Do ${Math.round(a * 100)} × ${b} = ${Math.round(a * 100) * b}, then put back the 2 decimal places: ${d3(ans)}.`;
+  } else if (kind === 'div') {
+    b = level >= 8 ? rand(11, 25) : rand(2, 9);
+    ans = rand(11, 999) / 100; a = Number((ans * b).toFixed(2));
+    op = '÷';
+    why = `Divide like whole numbers and keep the decimal point in line: ${d3(a)} ÷ ${b} = ${d3(ans)}.`;
+  } else {
+    b = pick([10, 100, 1000]);
+    a = rand(1, 9999) / pick([10, 100, 1000]);
+    const times = Math.random() < 0.5;
+    ans = times ? a * b : a / b;
+    op = times ? '×' : '÷';
+    const z = String(b).length - 1;
+    why = `${times ? 'Multiplying' : 'Dividing'} by ${b} moves every digit ${z} place${z > 1 ? 's' : ''} to the ${times ? 'left' : 'right'} (the decimal point moves ${times ? 'right' : 'left'}): ${d3(ans)}.`;
+    // Keep it to 3 decimal places, the Year 5 limit, so the answer is exact.
+    if (d3(ans).length > 8 || Math.abs(Number(d3(ans)) - ans) > 1e-9) return decimals(level);
+  }
+  const A = d3(ans);
+  const wrong = [ans * 10, ans / 10, ans + 1, ans + 0.1, ans - 0.01, ans + 0.01, ans - 1].filter(v => v > 0).map(d3);
+  return {
+    prompt: `Work it out: <b>${d3(a)} ${op} ${d3(b)}</b>`,
+    speak: `${d3(a)} ${{ '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' }[op]} ${d3(b)}`,
+    answer: A,
+    choices: withDistractors(sOpt(A), shuffle(wrong.filter(w => w !== A)).map(sOpt), 4, x => x.value),
+    explanation: why,
+  };
+}
+
+function bigPercent(level) {
+  const [n, d, p] = pick(CONVERT.filter(([, dd]) => dd <= 10));
+  const w = rand(1, 3);
+  const pct = w * 100 + p;
+  const kind = pick(level >= 8 ? ['toPct', 'toMixed', 'of'] : ['toPct', 'of']);
+  const pOpt = v => ({ html: `${v}%`, value: v });
+  if (kind === 'toPct') {
+    return {
+      prompt: `Write ${mixedHtml(w, n, d)} as a percentage.`,
+      speak: `Write ${w} and ${fracWords(n, d)} as a percentage.`,
+      answer: pct,
+      choices: withDistractors(pOpt(pct), shuffle([w * 10 + p, p, pct + 100, w + p, pct - 100].filter(v => v > 0 && v !== pct)).map(pOpt), 4, x => String(x.value)),
+      explanation: `1 whole is 100%, so ${w} whole${w > 1 ? 's are' : ' is'} ${w * 100}%. ${frac(n, d).html} is ${p}%. Together: ${pct}%. Percentages can be more than 100%.`,
+    };
+  }
+  if (kind === 'toMixed') {
+    const ans = nice(pct, 100);
+    return {
+      prompt: `Write ${pct}% as a mixed number.`,
+      answer: ans.value,
+      choices: fracChoices(ans, [[p, 100], [w * 10 * 100 + p, 1000], [(w + 1) * 100 + p, 100], [w * 100 + p + 25, 100]]),
+      explanation: `${pct}% means ${pct}/100. 100% is 1 whole, so ${pct}% is ${w} whole${w > 1 ? 's' : ''} and ${p}/100, which is ${ans.html}.`,
+    };
+  }
+  const of = rand(2, 20) * (100 / gcd(pct, 100));
+  const ans = (pct * of) / 100;
+  return {
+    prompt: `What is ${pct}% of ${of}?`,
+    answer: ans,
+    choices: withDistractors({ html: String(ans), value: ans }, shuffle([(p * of) / 100, ans + of, ans - of, of, ans * 2].filter(v => Number.isInteger(v) && v > 0 && v !== ans)).map(v => ({ html: String(v), value: v })), 4, x => String(x.value)),
+    explanation: `${pct}% is more than 100%, so the answer is more than ${of}. ${pct}% of ${of} = ${pct} ÷ 100 × ${of} = ${ans}.`,
+  };
+}
+
+function extra(level) {
+  const r = Math.random();
+  if (level >= 6 && r < 0.3) return bigPercent(level);
+  if (r < 0.65) return decimals(level);
+  return multiply(level);
+}
+
 export default {
   id: 'y5_fractions',
   mode: 'y5',
@@ -32,6 +178,8 @@ export default {
   hue: 25,
   gameType: 'choice',
   generate(level) {
+    // Year 5 extras from level 4: multiplying fractions, decimal +, −, ×, ÷, and percentages over 100%.
+    if (level >= 4 && Math.random() < 0.35) return extra(level);
     if (level === 7 || level === 10) {
       // A fraction of a bigger quantity: 7/12 of 480. Level 10 goes up to 1 000 with any denominator to 12.
       const d = level === 10 ? rand(3, 12) : pick([3, 4, 5, 6, 8, 10, 12]);

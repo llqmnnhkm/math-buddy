@@ -37,10 +37,106 @@ const UNIT = { century: 100, centuries: 100, decade: 10, decades: 10, year: 1, y
 const num = s => Number(s.replace(/ /g, ''));
 
 // Work the answer out again from the question itself, for the new islands.
+const PLACE = { ones: 0, tens: 1, hundreds: 2, thousands: 3, 'ten thousands': 4, 'hundred thousands': 5 };
+const prime = n => n > 1 && [...Array(Math.max(0, Math.floor(Math.sqrt(n)) - 1)).keys()].every(i => n % (i + 2));
+const ONES_W = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS_W = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+// Words back to a number, written separately from the app's inWords so a slip in one shows up.
+function fromWords(w) {
+  if (w === 'one million') return 1000000;
+  let total = 0, cur = 0;
+  for (const t of w.split(' ')) {
+    if (t === 'and') continue;
+    if (ONES_W.includes(t)) cur += ONES_W.indexOf(t);
+    else if (TENS_W[t]) cur += TENS_W[t];
+    else if (t === 'hundred') cur *= 100;
+    else if (t === 'thousand') { total += cur * 1000; cur = 0; } else throw new Error(`odd word ${t}`);
+  }
+  return total + cur;
+}
+const POLY_N = { 'equilateral triangle': 3, square: 4, 'regular pentagon': 5, 'regular hexagon': 6, 'regular heptagon': 7, 'regular octagon': 8 };
+
 const expected = {
+  y5_number(q) {
+    const p = q.prompt;
+    let m;
+    if ((m = p.match(/^In <b>([\d ]+)<\/b>, which digit is in the <b>([\w ]+)<\/b> place\?$/))) return Number(String(num(m[1])).at(-1 - PLACE[m[2]]));
+    if ((m = p.match(/^What is the value of the digit <b>(\d)<\/b> in <b>([\d ]+)<\/b>\?$/))) {
+      const s = String(num(m[2]));
+      assert.equal(s.split(m[1]).length, 2, 'the digit appears once');
+      return Number(m[1]) * 10 ** (s.length - 1 - s.indexOf(m[1]));
+    }
+    if ((m = p.match(/^Which number is <b>([a-z ]+)<\/b>\?$/))) return fromWords(m[1]);
+    if ((m = p.match(/^Which number is the <b>(biggest|smallest)<\/b>\?$/))) return (m[1] === 'biggest' ? Math.max : Math.min)(...q.choices.map(c => c.value));
+    if (p === 'What is the missing number in the pattern?') {
+      const parts = q.visual.match(/aria-label="([^"]+)"/)[1].split(', ');
+      const i = parts.indexOf('blank');
+      const ns = parts.map(x => (x === 'blank' ? null : num(x)));
+      const known = ns.map((x, k) => [x, k]).filter(([x]) => x !== null);
+      const step = (known[1][0] - known[0][0]) / (known[1][1] - known[0][1]);
+      known.forEach(([x, k]) => assert.equal(x, known[0][0] + step * (k - known[0][1]), 'a steady pattern'));
+      return known[0][0] + step * (i - known[0][1]);
+    }
+    if ((m = p.match(/^How many prime numbers are there between (\d+) and (\d+)\?$/))) return [...Array(m[2] - m[1] - 1).keys()].map(i => Number(m[1]) + 1 + i).filter(prime).length;
+    if (p === 'Which one is a prime number?') { const r = q.choices.filter(c => prime(c.value)); assert.equal(r.length, 1); return r[0].value; }
+    if (p === 'Which one is NOT a prime number?') { const r = q.choices.filter(c => !prime(c.value)); assert.equal(r.length, 1); return r[0].value; }
+    if ((m = p.match(/^Estimate <b>([\d ]+) ([+−]) ([\d ]+)<\/b> by rounding each number to the nearest ([\d ]+)\.$/))) {
+      const r = x => Math.round(num(x) / num(m[4])) * num(m[4]);
+      return m[2] === '+' ? r(m[1]) + r(m[3]) : r(m[1]) - r(m[3]);
+    }
+    if ((m = p.match(/^Work it out: <b>(.+)<\/b>$/))) return Function(`return ${m[1].replace(/(\d) (\d)/g, '$1$2').replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-')}`)();
+    if ((m = p.match(/^Find the missing number: <b>(.+)<\/b>$/))) {
+      const eq = m[1].replace(/<span class="blank">\?<\/span>/, 'x').replace(/(\d) (\d)/g, '$1$2');
+      const [lhs, rhs] = eq.split(' = ');
+      // Try the answer in the equation.
+      const lhsV = Function('x', `return ${lhs.replace(/×/g, '*').replace(/÷/g, '/')}`)(q.answer);
+      assert.equal(lhsV, Number(rhs), 'the answer fits');
+      return q.answer;
+    }
+    if ((m = p.match(/^A factory packs (\d+) boxes with ([\d ]+) pencils each\. It sells ([\d ]+) pencils/))) return m[1] * num(m[2]) - num(m[3]);
+    if ((m = p.match(/^A school has RM([\d ]+)\. It keeps RM([\d ]+) and shares the rest equally among (\d+) classes/))) return (num(m[1]) - num(m[2])) / m[3];
+    if ((m = p.match(/sold ([\d ]+) tickets on Saturday and ([\d ]+) on Sunday\. ([\d ]+) tickets were refunded/))) return num(m[1]) + num(m[2]) - num(m[3]);
+    throw new Error(`unknown Number Detective question: ${p}`);
+  },
+  y5_polygon(q) {
+    const p = q.prompt;
+    const aria = q.visual?.match(/aria-label="([^"]+)"/)?.[1] ?? '';
+    const nOf = t => POLY_N[Object.keys(POLY_N).find(k => t.includes(`a ${k}`) || t.includes(`an ${k}`) || t.includes(`A ${k}`))];
+    let m;
+    if (p === 'What is the name of this shape?') return Object.keys(POLY_N).find(k => aria === `A ${k}`);
+    if ((m = p.match(/^How many (sides|vertices \(corners\)|lines of symmetry) does (an? .+) have\?$/))) return nOf(m[2]);
+    if ((m = p.match(/^How many diagonals does (an? .+) have\?$/))) { const n = nOf(m[1]); return (n * (n - 3)) / 2; }
+    if ((m = p.match(/^What is the size of the marked angle in this (.+)\?$/))) { const n = POLY_N[m[1]]; return ((n - 2) * 180) / n; }
+    if ((m = p.match(/^What is the perimeter of this (.+)\?$/))) return POLY_N[m[1]] * Number(aria.match(/sides of (\d+) cm/)[1]);
+    if ((m = p.match(/^An? (.+) and an? (.+) are joined along one side\. What is the perimeter/))) return (POLY_N[m[1]] + POLY_N[m[2]] - 2) * Number(aria.match(/Every side is (\d+) cm/)[1]);
+    if ((m = p.match(/^An? (.+) and an? (.+) with equal sides are joined along one side\. The perimeter of the new shape is (\d+) cm/))) return m[3] / (POLY_N[m[1]] + POLY_N[m[2]] - 2);
+    if (p === 'What is the area of this shape?') { const [w, h, , th] = aria.match(/\d+/g).map(Number); return w * h + (w * th) / 2; }
+    if (p === 'What is the total volume of the two cuboids?') { const v = aria.match(/\d+/g).map(Number); return v[0] * v[1] * v[2] + v[3] * v[4] * v[5]; }
+    if ((m = p.match(/have a volume of (\d+) cm³\. Cuboid A is (\d+) cm × (\d+) cm × (\d+) cm/))) return m[1] - m[2] * m[3] * m[4];
+    throw new Error(`unknown Polygon Lab question: ${p}`);
+  },
   y5_time(q) {
     const p = q.prompt.replace(/ <span lang="ms">\(\w+\)<\/span>/g, ''); // without the Malay words
     let m;
+    // Hours, minutes, days, weeks, months.
+    const SIZE = { hour: [60, 'minutes'], day: [24, 'hours'], week: [7, 'days'], year: [12, 'months'] };
+    const big = w => w.replace(/s$/, '');
+    const size = w => SIZE[big(w)][0];
+    const sayT = (t, b) => { const n = Math.floor(t / size(b)), r = t % size(b), sm = SIZE[big(b)][1]; return `${n} ${n === 1 ? big(b) : `${big(b)}s`} ${r} ${r === 1 ? sm.slice(0, -1) : sm}`; };
+    const read = (a, b, c) => Number(a) * size(b) + Number(c);
+    if ((m = p.match(/^How many (\w+) are in (\d+) (hours|days|weeks|years) (\d+) \w+\?$/))) { assert.equal(SIZE[big(m[3])][1], m[1]); return read(m[2], m[3], m[4]); }
+    if ((m = p.match(/^How many (\w+) are in <span class="frac"><span>(\d+)<\/span><span>(\d+)<\/span><\/span> of an? (\w+)\?$/))) { assert.equal(SIZE[m[4]][1], m[1]); return (m[2] * SIZE[m[4]][0]) / m[3]; }
+    if ((m = p.match(/^How many (\w+) are in ([\d.]+) (hours|days|weeks)\?$/))) return Math.round(parseFloat(m[2]) * size(m[3]));
+    if ((m = p.match(/^How many months are in (\d+\.\d+) years\?$/))) return Math.round(parseFloat(m[1]) * 12);
+    if ((m = p.match(/^Change (\d+) (\w+) into (\w+) and \w+\.$/))) return sayT(Number(m[1]), m[3]);
+    if ((m = p.match(/^Work it out: <b>(\d+) (\w+) (\d+) \w+ ([+−]) (\d+) (\w+) (\d+) \w+<\/b>$/))) {
+      const a = read(m[1], m[2], m[3]), b = read(m[5], m[6], m[7]);
+      return sayT(m[4] === '+' ? a + b : a - b, m[2]);
+    }
+    if ((m = p.match(/starts at (\d+):(\d+) p\.m\. and lasts (\d+) hours? (\d+) minutes\. What time does it end\?$/))) {
+      const t = m[1] * 60 + Number(m[2]) + m[3] * 60 + Number(m[4]);
+      return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} p.m.`;
+    }
     if ((m = p.match(/^What do we call (\d+) years\?/))) return { 100: 'century', 10: 'decade' }[m[1]];
     if (p === 'How many decades make 1 century?') return 10;
     if ((m = p.match(/^How many months are in (\d+) years\?/))) return m[1] * 12;
@@ -63,6 +159,17 @@ const expected = {
   },
   y5_fractions(q) {
     let m;
+    // Fractions and mixed numbers written out: turn the HTML back into a sum and work it out.
+    const calc = h => h
+      .replace(/<span class="mixed">(\d+)<span class="frac"><span>(\d+)<\/span><span>(\d+)<\/span><\/span><\/span>/g, '($1+$2/$3)')
+      .replace(/<span class="frac"><span>(\d+)<\/span><span>(\d+)<\/span><\/span>/g, '($1/$2)')
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    if ((m = q.prompt.match(/^Work it out: <b>(.+)<\/b>$/))) {
+      const v = Function(`return ${calc(m[1])}`)();
+      return Math.abs(valueOf(String(q.answer)) - v) < 1e-9 ? q.answer : `${v}`;
+    }
+    if ((m = q.prompt.match(/^Write (<span class="mixed">.+) as a percentage\.$/))) return Math.round(Function(`return ${calc(m[1])}`)() * 100);
+    if ((m = q.prompt.match(/^Write (\d+)% as a mixed number\.$/))) return Math.abs(valueOf(q.answer) - m[1] / 100) < 1e-9 ? q.answer : `${m[1] / 100}`;
     if ((m = q.prompt.match(/<span>(\d+)<\/span><span>(\d+)<\/span><\/span> of (\d+)\?/))) return (m[1] * m[3]) / m[2];
     if ((m = q.prompt.match(/^What is (\d+)% of (\d+)\?/))) return (m[1] * m[2]) / 100;
     if (q.visual?.includes(' + ')) { // adding: compare by value, the answer may use either denominator
@@ -122,6 +229,43 @@ const expected = {
     throw new Error(`unknown Treasure Map question: ${p}`);
   },
   y5_data(q) {
+    // Pie charts: four slices, all different, adding up to 100%.
+    if (q.visual && q.visual.includes('data-pct=')) {
+      const pct = Object.fromEntries([...q.visual.matchAll(/data-name="([^"]+)" data-pct="(\d+|\?)"/g)].map(m => [m[1], m[2]]));
+      const names = Object.keys(pct);
+      assert.equal(names.length, 4, 'four slices');
+      const known = names.filter(n => pct[n] !== '?').map(n => Number(pct[n]));
+      const p = q.prompt;
+      let m;
+      if ((m = p.match(/^What percentage of the children chose (.+)\?$/))) {
+        assert.equal(pct[m[1]], '?', 'the asked slice is hidden');
+        return 100 - known.reduce((a, b) => a + b, 0);
+      }
+      assert.equal(known.reduce((a, b) => a + b, 0), 100, 'slices add up to 100%');
+      assert.equal(new Set(known).size, 4);
+      if (p === 'Which was the most popular?') return names.find(n => Number(pct[n]) === Math.max(...known));
+      if ((m = p.match(/^(\d+) children were asked\. How many chose (.+)\?$/))) return (Number(m[1]) * Number(pct[m[2]])) / 100;
+      if ((m = p.match(/^(\d+) children chose (.+)\. How many children were asked altogether\?$/))) return (Number(m[1]) * 100) / Number(pct[m[2]]);
+      throw new Error(`unknown pie question: ${p}`);
+    }
+    // Mode, median, mean, range of a list.
+    if (q.visual && q.visual.includes('data-list=')) {
+      const xs = q.visual.match(/data-list="([^"]+)"/)[1].split(',').map(Number);
+      const kind = q.prompt.match(/<b>(\w+)<\/b>/)[1];
+      const sorted = [...xs].sort((a, b) => a - b);
+      const k = sorted.length;
+      if (kind === 'range') return sorted[k - 1] - sorted[0];
+      if (kind === 'mean') { const m = xs.reduce((a, b) => a + b, 0) / k; assert.ok(Number.isInteger(m), 'whole number mean'); return m; }
+      if (kind === 'median') { const m = k % 2 ? sorted[(k - 1) / 2] : (sorted[k / 2 - 1] + sorted[k / 2]) / 2; assert.ok(Number.isInteger(m)); return m; }
+      if (kind === 'mode') {
+        const c = {}; xs.forEach(x => { c[x] = (c[x] || 0) + 1; });
+        const top = Math.max(...Object.values(c));
+        const modes = Object.keys(c).filter(x => c[x] === top);
+        assert.equal(modes.length, 1, 'one clear mode');
+        return Number(modes[0]);
+      }
+      throw new Error(`unknown average question: ${q.prompt}`);
+    }
     const v = Object.fromEntries([...q.visual.matchAll(/data-name="([^"]+)" data-v="(\d+)"/g)].map(m => [m[1], Number(m[2])]));
     const vals = Object.values(v);
     assert.equal(new Set(vals).size, 4, 'four different bars, so most and least are clear');
@@ -154,6 +298,21 @@ const expected = {
     let m;
     if ((m = q.prompt.match(/^(\d+) .+ cost RM([\d.]+) altogether/))) return sen(m[2]) / m[1];
     if ((m = q.prompt.match(/costs RM([\d.]+)\. Today it is (\d+)% off/))) return (sen(m[1]) * (100 - m[2])) / 100;
+    if ((m = q.prompt.match(/saves RM([\d.]+) in a bank\. The bank pays (\d+)% simple interest a year\. How much interest does .+ get after (\d+) year/))) return (sen(m[1]) * m[2] * m[3]) / 100;
+    if ((m = q.prompt.match(/puts RM([\d.]+) in a bank that pays (\d+)% compound interest a year\. How much money is in the account after 2 years/))) {
+      const v = (sen(m[1]) * (100 + Number(m[2])) ** 2) / 10000;
+      assert.ok(Number.isInteger(v), 'compound interest in whole sen');
+      return v;
+    }
+    if ((m = q.prompt.match(/costs RM([\d.]+) in cash\. On credit, you pay RM([\d.]+) first, then RM([\d.]+) a month for (\d+) months/))) return sen(m[2]) + sen(m[3]) * m[4] - sen(m[1]);
+    if ((m = q.prompt.match(/owes RM([\d.]+)\. .+ pays back RM([\d.]+) every month/))) return sen(m[1]) / sen(m[2]);
+    if ((m = q.prompt.match(/^Which one is (an <b>investment|<b>savings)/))) {
+      const isInv = m[1].includes('investment');
+      const inv = ['shares', 'unit trusts', 'gold', 'a house to rent out'];
+      const right = q.choices.filter(c => inv.includes(c.value) === isInv);
+      assert.equal(right.length, 1, 'only one choice fits');
+      return right[0].value;
+    }
     if ((m = q.prompt.match(/saves RM([\d.]+) every day for (\d+) weeks, then buys a .+ for RM([\d.]+)\./))) return sen(m[1]) * 7 * m[2] - sen(m[3]);
     return undefined; // levels 1 to 3 are not worked out again here
   },
