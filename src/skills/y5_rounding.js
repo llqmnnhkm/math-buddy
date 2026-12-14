@@ -28,6 +28,7 @@ function roundDecimal({ ripple = false, max = 99999 } = {}) {
     speak: `Round ${shown} to ${where}.`,
     answer: ans,
     choices: withDistractors({ html: ans, value: ans }, wrong.map(v => ({ html: v, value: v })), 4, x => x.value),
+    anim: { kind: 'round', lo: Math.floor(m / step) * step, hi: Math.floor(m / step) * step + step, n: m, up: r * step > m, labels: [fmt(Math.floor(m / step)), fmt(Math.floor(m / step) + 1), shown] },
     explanation: `Look at the ${['first', 'second', 'third'][dp]} digit after the decimal point. It is ${digit}, which is ${digit >= 5 ? '5 or more, so round up' : 'less than 5, so round down'}. The answer is ${ans}.`,
   };
 }
@@ -81,6 +82,7 @@ export default {
       speak: `Round ${n} to the nearest ${place}.`,
       answer: ans,
       choices: withDistractors(opt(ans), cands.map(opt), 4, x => String(x.value)),
+      anim: { kind: 'round', lo: Math.floor(n / place) * place, hi: Math.floor(n / place) * place + place, n, up: ans > n, labels: [fmtNum(Math.floor(n / place) * place), fmtNum(Math.floor(n / place) * place + place), fmtNum(n)] },
       explanation: `Look at the digit to the right of the ${PLACE_NAME[place]} place. It is ${digit}, which is ${digit >= 5 ? '5 or more, so round up' : 'less than 5, so round down'}. The answer is ${fmtNum(ans)}.`,
     };
   },

@@ -58,6 +58,7 @@ function chainQuestion(level) {
   return {
     prompt: 'Which one is missing from this food chain?',
     visual: chainVisual(c, k, art),
+    anim: { kind: 'chain', names: c, pics: c.map(art) },
     answer: c[k],
     choices: shuffle([c[k], ...shuffle(ALL.filter(x => !c.includes(x) && (k === 0 ? /plant|Grass|Leaves|tree|Algae/.test(x) : !/plant|Grass|Leaves|tree|Algae/.test(x)))).slice(0, 3)]).map(named),
     choiceClass: 'pics',
@@ -68,13 +69,15 @@ function chainRole(level) {
   const c = pick(CHAINS.filter(x => x.length === 4));
   const kind = level >= 9 ? pick(['producer', 'top', 'prey', 'change']) : pick(['producer', 'top']);
   const visual = chainVisual(c, -1, art);
+  const anim = { kind: 'chain', names: c, pics: c.map(art) };
   const opts = () => shuffle([...c]).map(named);
-  if (kind === 'producer') return { prompt: 'Which one is the producer in this food chain?', visual, answer: c[0], choices: opts(), choiceClass: 'pics', explanation: `${c[0]} is a green plant that makes its own food, so it is the producer.` };
-  if (kind === 'top') return { prompt: 'Which animal is not eaten by anything in this food chain?', visual, answer: c[3], choices: opts(), choiceClass: 'pics', explanation: `The ${c[3].toLowerCase()} is at the end of the chain. Nothing in this chain eats it.` };
-  if (kind === 'prey') return { prompt: `In this food chain, what does the ${c[2].toLowerCase()} eat?`, visual, answer: c[1], choices: opts(), choiceClass: 'pics', explanation: `The arrow goes from ${c[1].toLowerCase()} to ${c[2].toLowerCase()}, so the ${c[2].toLowerCase()} eats the ${c[1].toLowerCase()}.` };
+  if (kind === 'producer') return { prompt: 'Which one is the producer in this food chain?', visual, anim, answer: c[0], choices: opts(), choiceClass: 'pics', explanation: `${c[0]} is a green plant that makes its own food, so it is the producer.` };
+  if (kind === 'top') return { prompt: 'Which animal is not eaten by anything in this food chain?', visual, anim, answer: c[3], choices: opts(), choiceClass: 'pics', explanation: `The ${c[3].toLowerCase()} is at the end of the chain. Nothing in this chain eats it.` };
+  if (kind === 'prey') return { prompt: `In this food chain, what does the ${c[2].toLowerCase()} eat?`, visual, anim, answer: c[1], choices: opts(), choiceClass: 'pics', explanation: `The arrow goes from ${c[1].toLowerCase()} to ${c[2].toLowerCase()}, so the ${c[2].toLowerCase()} eats the ${c[1].toLowerCase()}.` };
   return {
     prompt: `In this food chain, all the ${many(c[2])} die out. What happens to the number of ${many(c[1])}?`,
     visual,
+    anim,
     answer: 'It goes up',
     choices: ['It goes up', 'It goes down', 'It stays the same'],
     choiceClass: 'words',

@@ -194,6 +194,7 @@ export default {
         answer: ans,
         choices: withDistractors(opt(ans), wrong.map(opt), 4, x => String(x.value)),
         explanation: `First find ${frac(1, d).html}: ${whole} ÷ ${d} = ${whole / d}. Then ${n} of those: ${whole / d} × ${n} = ${ans}.`,
+        anim: d <= 12 ? { kind: 'pizza', n, d, each: whole / d } : null,
       };
     }
     if (level === 8) {
@@ -247,6 +248,7 @@ export default {
         answer: `${s}/${d}`,
         choices: withDistractors(frac(s, d), cands, 4, byValue),
         explanation: `Make the denominators the same: ${frac(a, d1).html} = ${frac(a * k, d).html}. Then ${a * k} + ${b} = ${s}, so the answer is ${frac(s, d).html}.`,
+        anim: { kind: 'pizza', n: a, d: d1, k },
       };
     }
     if (level === 5) {
@@ -264,6 +266,7 @@ export default {
         answer: ans,
         choices: withDistractors(opt(ans), wrong.map(opt), 4, x => String(x.value)),
         explanation: `First find ${frac(1, d).html}: ${whole} ÷ ${d} = ${whole / d}. Then ${n} of those: ${whole / d} × ${n} = ${ans}.`,
+        anim: d <= 12 ? { kind: 'pizza', n, d, each: whole / d } : null,
       };
     }
     if (level === 6) {
@@ -289,6 +292,7 @@ export default {
       return {
         prompt: 'What fraction of the pizza is shaded?',
         visual: pizza(n, d),
+        anim: { kind: 'pizza', n, d },
         answer: `${n}/${d}`,
         choices: withDistractors(frac(n, d), cands, 4, x => x.value),
         explanation: `The pizza has ${d} equal slices and ${n} are shaded, so it is ${frac(n, d).html}.`,

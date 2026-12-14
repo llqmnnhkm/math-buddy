@@ -16,6 +16,7 @@ function readThermo(level) {
     choices: shuffle([t, ...near]).map(v => `${v} °C`),
     choiceClass: 'words two',
     explanation: `The top of the red liquid lines up with ${t} °C. Each small mark is 5 °C.`,
+    anim: { kind: 'thermo', to: t, max, step },
   };
 }
 // Hot water cooling down: read the pattern, then predict.

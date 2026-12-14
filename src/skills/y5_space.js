@@ -97,6 +97,7 @@ export default {
         answer: ans,
         choices: unitChoices(ans, [l * w, l + w + h, ans + l * w, ans - l * w, 2 * (l * w + w * h + l * h)], 'cm³'),
         explanation: `Length × width × height: ${l} × ${w} × ${h} = ${ans} cm³.`,
+        anim: h <= 10 && l <= 12 ? { kind: 'volume', l, w, h } : null,
       };
     }
     if (level === 9 || level === 10) {
@@ -129,6 +130,7 @@ export default {
         visual: rectangle(l, w),
         answer: ans,
         choices: unitChoices(ans, [l * w, l + w, 2 * l + w, ans + 2, ans - 2], 'cm'),
+        anim: { kind: 'perimeter', l, w },
         explanation: l === w
           ? `A square has 4 equal sides: ${l} + ${l} + ${l} + ${l} = ${ans} cm.`
           : `Add all 4 sides: ${l} + ${w} + ${l} + ${w} = ${ans} cm.`,
@@ -145,6 +147,7 @@ export default {
         answer: ans,
         choices: unitChoices(ans, [2 * (l + w), l + w, ans + l, ans - w], 'cm²'),
         explanation: `${w} rows of ${l} squares: ${l} × ${w} = ${ans} cm².`,
+        anim: { kind: 'area', l, w },
       };
     }
     if (level === 3 || level === 4) {
@@ -180,6 +183,7 @@ export default {
         answer: ans,
         choices: unitChoices(ans, [l * w, l + w + h, ans + l * w, ans - l * w, 2 * (l * w + w * h + l * h)], 'cm³'),
         explanation: `Length × width × height: ${l} × ${w} × ${h} = ${ans} cm³.`,
+        anim: h <= 10 && l <= 12 ? { kind: 'volume', l, w, h } : null,
       };
     }
     // Level 6: work backwards to the missing side.

@@ -1,4 +1,5 @@
 import { rand, pick, shuffle, fmtNum, withDistractors, unitChoices } from './util.js';
+import { A as timeline } from '../anim.js';
 
 // Polygon Lab (KSSR Year 5, topic 6 Space): regular polygons up to 8 sides, their sides, vertices,
 // lines of symmetry, diagonals and angles; perimeter of combined regular polygons; area of
@@ -42,8 +43,16 @@ export function polygonSvg(n, { angle = false, side = null } = {}) {
     <polygon points="${pts(c)}" fill="${FILL}" stroke="${STROKE}" stroke-width="4" stroke-linejoin="round"/>${extra}</svg>`;
 }
 
+/** Midpoints of the outside edges of two joined polygons (the shared edge is edge 0 of each). */
+function outerEdges(a, b) {
+  const all = [...a, ...b];
+  const cx = all.reduce((t, p) => t + p[0], 0) / all.length, cy = all.reduce((t, p) => t + p[1], 0) / all.length;
+  const mids = poly => poly.slice(1).map((p, i) => { const q = poly[(i + 2) % poly.length]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; });
+  return [...mids(a), ...mids(b)].map(([x, y]) => { const d = Math.hypot(x - cx, y - cy) || 1; return [x + ((x - cx) / d) * 4, y + ((y - cy) / d) * 4]; });
+}
+
 /** Two regular polygons with the same side, joined along one edge. */
-function joinedSvg(n1, n2, s) {
+function joinedSvg(n1, n2, s, anim = false) {
   const k = 46; // drawing units per side
   // First polygon: start at the bottom left, walk round anticlockwise (screen coordinates).
   const walk = (p, q, n, dir) => {
@@ -65,9 +74,11 @@ function joinedSvg(n1, n2, s) {
   return `<svg class="figure polygon" viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" role="img" aria-label="${cap(aName(n1))} and ${aName(n2)} joined along one side. Every side is ${s} cm.">
     <polygon points="${pts(a)}" fill="${FILL}" stroke="${STROKE}" stroke-width="4" stroke-linejoin="round"/>
     <polygon points="${pts(b)}" fill="#cfe8ff" stroke="#3a7bd5" stroke-width="4" stroke-linejoin="round"/>
-    <line x1="${a[0][0].toFixed(1)}" y1="${a[0][1].toFixed(1)}" x2="${a[1][0].toFixed(1)}" y2="${a[1][1].toFixed(1)}" stroke="#fff" stroke-width="3" stroke-dasharray="5 4"/>
+    ${anim
+    ? `<line x1="${a[0][0].toFixed(1)}" y1="${a[0][1].toFixed(1)}" x2="${a[1][0].toFixed(1)}" y2="${a[1][1].toFixed(1)}" stroke="#e8384f" stroke-width="5" stroke-linecap="round"${timeline([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], 100, 900)}/>${outerEdges(a, b).map(([x, y], k, all) => `<g${timeline([{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1)' }], 1000 + k * (900 / all.length), 200)} style="transform-box:fill-box;transform-origin:center"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="10" fill="#2fb36d"/><text x="${x.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">${k + 1}</text></g>`).join('')}`
+    : `<line x1="${a[0][0].toFixed(1)}" y1="${a[0][1].toFixed(1)}" x2="${a[1][0].toFixed(1)}" y2="${a[1][1].toFixed(1)}" stroke="#fff" stroke-width="3" stroke-dasharray="5 4"/>`}
     <text x="${((lx1 + lx2) / 2 + 14).toFixed(1)}" y="${((ly1 + ly2) / 2).toFixed(1)}" font-size="14" font-weight="800" fill="${INK}">${s} cm</text>
-    <text x="${(W / 2).toFixed(0)}" y="${(H - 8).toFixed(0)}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}">All sides are ${s} cm</text></svg>`;
+    <text x="${(W / 2).toFixed(0)}" y="${(H - 8).toFixed(0)}" text-anchor="middle" font-size="12" font-weight="700" fill="${INK}"${anim ? timeline([{ opacity: 0 }, { opacity: 1 }], 1900, 200) : ''}>${anim ? `${n1 + n2 - 2} sides on the outside` : `All sides are ${s} cm`}</text></svg>`;
 }
 
 /** A rectangle with a triangle on top (like a house), for combined area. */
@@ -185,6 +196,7 @@ const KINDS = {
         visual: joinedSvg(n1, n2, '?'),
         answer: s,
         choices: unitChoices(s, [p / (n1 + n2), s + 1, s - 1, s * 2].filter(Number.isInteger), 'cm'),
+        anim: { kind: 'svg', svg: joinedSvg(n1, n2, '?', true) },
         explanation: `The joined side is inside the shape, so the outline has ${n1} + ${n2} − 2 = ${sides} sides. ${p} ÷ ${sides} = ${s} cm.`,
       };
     }
@@ -193,6 +205,7 @@ const KINDS = {
       visual: joinedSvg(n1, n2, s),
       answer: p,
       choices: unitChoices(p, [(n1 + n2) * s, (n1 + n2 - 1) * s, (sides - 1) * s, p + s], 'cm'),
+      anim: { kind: 'svg', svg: joinedSvg(n1, n2, s, true) },
       explanation: `The side where they join (dashed) is inside, so it does not count. ${n1} + ${n2} − 2 = ${sides} sides on the outside. ${sides} × ${s} = ${p} cm.`,
     };
   },

@@ -73,7 +73,7 @@ export default {
           visual: grid(10, [{ x, y, name: 'X' }]),
           answer: at(x, y),
           choices: textChoices(at(x, y), near.map(([a, b]) => at(a, b))),
-          explanation: `Go across ${x}, then up ${y}. The treasure is at ${at(x, y)}.`,
+          explanation: `Go across ${x}, then up ${y}. The treasure is at ${at(x, y)}.`, anim: { kind: 'walk', x, y, n: Math.max(5, x, y) },
         };
       }
       const [x, y] = freePoint(10, []);
@@ -87,7 +87,7 @@ export default {
         answer: names[0],
         choices: ['A', 'B', 'C', 'D'].map(n => ({ html: n, value: n })),
         choiceClass: 'big',
-        explanation: `Go across ${x}, then up ${y}. You land on ${names[0]}.`,
+        explanation: `Go across ${x}, then up ${y}. You land on ${names[0]}.`, anim: { kind: 'walk', x, y, n: Math.max(5, x, y) },
       };
     }
     if (level === 8) {
@@ -147,7 +147,7 @@ export default {
         visual: grid(5, [{ x, y, name: 'X' }]),
         answer: at(x, y),
         choices: textChoices(at(x, y), near.map(([a, b]) => at(a, b))),
-        explanation: `Go across ${x}, then up ${y}. The treasure is at ${at(x, y)}.`,
+        explanation: `Go across ${x}, then up ${y}. The treasure is at ${at(x, y)}.`, anim: { kind: 'walk', x, y, n: Math.max(5, x, y) },
       };
     }
     if (level === 2) {
@@ -164,7 +164,7 @@ export default {
         answer: names[0],
         choices: ['A', 'B', 'C', 'D'].map(n => ({ html: n, value: n })),
         choiceClass: 'big',
-        explanation: `Go across ${x}, then up ${y}. You land on ${names[0]}.`,
+        explanation: `Go across ${x}, then up ${y}. You land on ${names[0]}.`, anim: { kind: 'walk', x, y, n: Math.max(5, x, y) },
       };
     }
     if (level === 3) {

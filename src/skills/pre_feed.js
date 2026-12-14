@@ -44,6 +44,7 @@ export default {
           speak: `Feed Munchy ${na} ${word(a, na)}, ${nb} ${word(b, nb)} and ${nc} ${word(c, nc)}!`,
           targets: { [a]: na, [b]: nb, [c]: nc },
           plate, already: 0, tummy: false, count: false,
+          anim: { kind: 'count', groups: [{ item: a, n: na }, { item: b, n: nb }, { item: c, n: nc }] },
           explanation: `One snack at a time: count the ${word(a, 2)} to ${na}, the ${word(b, 2)} to ${nb}, then the ${word(c, 2)} to ${nc}.`,
         },
       };
@@ -64,6 +65,7 @@ export default {
           speak: `Feed Munchy ${na} ${word(a, na)} and ${nb} ${word(b, nb)}!`,
           targets: { [a]: na, [b]: nb },
           plate, already: 0, tummy: false, count: false,
+          anim: { kind: 'count', groups: [{ item: a, n: na }, { item: b, n: nb }] },
           explanation: `Feed the ${word(a, 2)} first: count to ${na}. Then the ${word(b, 2)}: count to ${nb}. Tap Take one back to fix a mistake.`,
         },
       };
@@ -87,6 +89,7 @@ export default {
           speak: `Munchy already ate ${already}. Feed him until he has ${total}!`,
           targets: { [food]: more },
           plate: Array(more + 3).fill(food), already, tummy: true, count: true,
+          anim: { kind: 'count', groups: [{ item: food, n: more }], from: already },
           explanation: `He has ${already}. Count on as you feed him: ${Array.from({ length: more }, (_, i) => already + i + 1).join(', ')}. Stop at ${total}!`,
         },
       };
@@ -107,6 +110,7 @@ export default {
         targets: { [food]: n },
         plate: Array(Math.min(n + cfg.extra, 18)).fill(food),
         already: 0, tummy: cfg.tummy, count: cfg.count,
+        anim: { kind: 'count', groups: [{ item: food, n }] },
         explanation: `Count out loud as you feed him: ${Array.from({ length: n }, (_, i) => i + 1).join(', ')}. Stop at ${n}!`,
       },
     };

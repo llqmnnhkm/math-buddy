@@ -13,6 +13,7 @@ import { CREATURES, RARITY, creature, mystery, eggSvg, BOSSES, bossSvg, munchySv
 import { fmtNum, shuffle } from './skills/util.js';
 import { columnForm, answerBoxes, fillBoxes, readBoxes, startBox } from './column.js';
 import { icon } from './icons.js';
+import { animHtml, playAnims } from './anim.js';
 import { animal, ANIMAL_IDS, sticker, item, tenFrames, COUNTER_RED, COUNTER_BLUE } from './art.js';
 
 const app = document.getElementById('app');
@@ -315,7 +316,7 @@ function lesson(skill, p, q, step, total, go) {
     ${mascot("Let's learn!", 'small')}
     <div class="lesson">
       <span class="lesson-tag">${icon('lightbulb')} Learn</span>
-      ${q.visual ? `<div class="visual">${q.visual}</div>` : ''}
+      ${q.anim && animHtml(q.anim) ? `<div class="visual">${animHtml(q.anim)}</div>` : q.visual ? `<div class="visual">${q.visual}</div>` : ''}
       <div class="lesson-answer">${chip}</div>
       <p class="lesson-text">${fact}</p>
     </div>
@@ -323,6 +324,7 @@ function lesson(skill, p, q, step, total, go) {
     <button class="btn alt small" id="again">${icon('speaker-high')} Hear it again</button></div>
   </div>`, p.mode, true);
   bindQuit();
+  playAnims($('.lesson'));
   speak(fact);
   $('#again').onclick = () => speak(fact);
   $('#ready').onclick = () => { sfx('tap'); go(); };
@@ -338,7 +340,7 @@ function cheer(p) {
  * Tip popup after a mistake. It covers the game until the child taps OK, so the tip is not skipped.
  * Calls onOk afterwards (unless the child has left the game).
  */
-function tipPopup(text, onOk, title = 'Tip') {
+function tipPopup(text, onOk, title = 'Tip', anim = null) {
   document.querySelector('.tip-overlay')?.remove();
   const g = gen;
   const el = document.createElement('div');
@@ -346,6 +348,7 @@ function tipPopup(text, onOk, title = 'Tip') {
   el.innerHTML = `<div class="tip-card" role="alertdialog" aria-modal="true" aria-labelledby="tipTitle">
     <span class="tip-ic">${icon('lightbulb')}</span>
     <h2 id="tipTitle">${title}</h2>
+    ${animHtml(anim)}
     <p class="tip-text">${text}</p>
     <div class="row">
       <button class="btn alt small" data-act="hear">${icon('speaker-high')} Hear it</button>
@@ -353,6 +356,7 @@ function tipPopup(text, onOk, title = 'Tip') {
     </div>
   </div>`;
   document.body.appendChild(el);
+  playAnims(el);
   speak(text);
   el.querySelector('[data-act=hear]').onclick = () => speak(text);
   const ok = el.querySelector('[data-act=ok]');
@@ -435,7 +439,7 @@ function runChoice(skill, p, practice = null) {
         sfx('wrong');
         if (wrong === 1) combo.hit(false);
         mascotSay(pick(OOPS), 'oops');
-        if (wrong === 1) tipPopup(q.explanation, () => keepHint(q.explanation));
+        if (wrong === 1) tipPopup(q.explanation, () => keepHint(q.explanation), 'Tip', q.anim);
         if (wrong === 2) {
           showHint(q);
           $$('.choice').forEach((x, k) => { if (isRight(q.choices[k])) x.classList.add('glow'); });
@@ -488,7 +492,7 @@ function runBalloon(skill, p) {
         sfx('wrong');
         if (wrong === 1) combo.hit(false);
         mascotSay(pick(OOPS), 'oops');
-        if (wrong === 1) tipPopup(q.explanation, () => keepHint(q.explanation));
+        if (wrong === 1) tipPopup(q.explanation, () => keepHint(q.explanation), 'Tip', q.anim);
         if (wrong === 2) {
           showHint(q);
           $$('.balloon').forEach(x => { if (+x.dataset.n === q.answer) x.classList.add('glow'); });
@@ -643,7 +647,7 @@ function runFeed(skill, p) {
       if (have > want) { mood('full'); msg = `Too many${what}! Munchy wanted ${want}. Take ${have - want} back.`; }
       else { mood(''); msg = `Munchy is still hungry! He wants ${want}${what}.`; }
       mascotSay(msg, 'oops');
-      if (wrong === 1) tipPopup(`${msg} ${f.explanation}`, () => keepHint(f.explanation));
+      if (wrong === 1) tipPopup(`${msg} ${f.explanation}`, () => keepHint(f.explanation), 'Tip', f.anim);
       else speak(msg);
       if (wrong >= 2) showHint(f);
     };
@@ -727,7 +731,8 @@ function runSort(skill, p) {
         bins.find(x => x.dataset.bin === it.bin)?.classList.add('answer');
         const h = $('#hint');
         h.hidden = false;
-        h.innerHTML = `${icon('lightbulb')} ${it.why}`;
+        h.innerHTML = `${animHtml(it.anim)}${icon('lightbulb')} ${it.why}`;
+        playAnims(h);
         speak(it.why);
         return;
       }
@@ -763,7 +768,7 @@ function runSort(skill, p) {
         c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
         binEl.classList.remove('no'); void binEl.offsetWidth; binEl.classList.add('no');
         mascotSay('Not that one. Try another group!', 'oops');
-        tipPopup(it.why, () => keepHint(it.why));
+        tipPopup(it.why, () => keepHint(it.why), 'Tip', it.anim);
       }
     };
     cards.forEach(c => {
@@ -935,7 +940,7 @@ function runSpeed(skill, p) {
         paused = 0;
         lock = false;
         if (running) newQ();
-      });
+      }, 'Tip', q.anim);
     }
   };
   const key = k => {
@@ -1525,7 +1530,7 @@ function bossBattle(id) {
         h.innerHTML = `${icon('lightbulb')} ${q.explanation}`;
         $$('.hearts .heart.on')[hearts]?.classList.remove('on');
         mascotSay(hearts > 0 ? `Oh no, ${hearts} ${hearts === 1 ? 'heart' : 'hearts'} left!` : 'Out of hearts!', 'oops');
-        later(() => tipPopup(q.explanation, next), 900);
+        later(() => tipPopup(q.explanation, next, 'Tip', q.anim), 900);
       }
     });
   };

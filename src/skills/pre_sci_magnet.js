@@ -1,4 +1,5 @@
 import { pick, shuffle } from './util.js';
+import { pic } from '../sciart.js';
 import { SUBJECT, sortBoard, sortQuestion, picChoice, bankPicker, bankQuestion } from './sci_util.js';
 
 // Magnet Magic: magnets pull things made of iron or steel. Wood, plastic, paper, glass and rubber are not pulled.
@@ -54,13 +55,16 @@ export default {
   hue: 350,
   gameType: 'sort',
   board(level) {
-    return sortBoard({
+    const b = sortBoard({
       prompt: 'Will the magnet pull it? Sort them!',
       groups: GROUPS,
       things: THINGS,
       level,
       count: level <= 2 ? 4 : level <= 5 ? 5 : 6,
     });
+    // The tip shows the magnet trying to pull the thing.
+    b.items.forEach(it => { it.anim = { kind: 'magnet', pic: pic(it.pic), sticks: it.bin === 'yes' }; });
+    return b;
   },
   generate(level) {
     if (level >= 6 && Math.random() < 0.45) return bankQuestion(facts(level), 3);

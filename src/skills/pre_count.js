@@ -29,6 +29,7 @@ export default {
       answer: n,
       choices: level === 10 ? withDistractors(n, shuffle(close), 3) : numChoices(n, 3, level >= 4 ? 10 : 3, 1),
       choiceClass: 'big',
+      anim: { kind: 'count', groups: [{ item: useFrame ? null : id, n }] },
       explanation: n > 20
         ? `Count the full frames in tens: ${Array.from({ length: tens }, (_, i) => (i + 1) * 10).join(', ')}.${ones ? ` Then ${ones} more makes ${n}.` : ` That is ${n}!`}`
         : `Let's count together: ${Array.from({ length: n }, (_, i) => i + 1).join(', ')}. There are ${n}!${useFrame && n >= 5 ? ' Tip: a full row has 5.' : ''}`,

@@ -19,6 +19,7 @@ function willLight() {
     answer: ok ? 'Yes' : 'No',
     choices: ['Yes', 'No'],
     choiceClass: 'words two',
+    anim: { kind: 'circuit', closed: ok },
     explanation: ok ? 'The circuit is complete, so electricity can flow all the way round.' : fault === 'gap' ? 'There is a gap in the wire, so the circuit is not complete. No electricity flows.' : 'The switch is open, so the circuit is broken and no electricity flows.',
   };
 }

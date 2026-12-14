@@ -22,7 +22,7 @@ export default {
         answer: a + b,
         choices: numChoices(a + b, 3, 3, 1),
         choiceClass: 'big',
-        explanation: `Count the full frames in tens, then count on: ${a} and ${b} more makes ${a + b}.`,
+        explanation: `Count the full frames in tens, then count on: ${a} and ${b} more makes ${a + b}.`, anim: { kind: 'join', a, b },
       };
     }
     if (level === 8) {
@@ -34,7 +34,7 @@ export default {
         answer: a - b,
         choices: numChoices(a - b, 3, 3, 0),
         choiceClass: 'big',
-        explanation: `${a} take away ${b} leaves ${a - b}. Count the dots that are not crossed out!`,
+        explanation: `${a} take away ${b} leaves ${a - b}. Count the dots that are not crossed out!`, anim: { kind: 'join', a, b, op: '-' },
       };
     }
     if (level === 9 || level === 10) {
@@ -46,7 +46,7 @@ export default {
         answer: c - a,
         choices: numChoices(c - a, 3, 2, 1),
         choiceClass: 'big',
-        explanation: `Start at ${a} and count up to ${c}: ${Array.from({ length: c - a }, (_, i) => a + i + 1).join(', ')}. That is ${c - a} more!`,
+        explanation: `Start at ${a} and count up to ${c}: ${Array.from({ length: c - a }, (_, i) => a + i + 1).join(', ')}. That is ${c - a} more!`, anim: { kind: 'count', groups: [{ n: c - a }], from: a },
       };
     }
     if (level === 4) {
@@ -59,7 +59,7 @@ export default {
         answer: a + b,
         choices: numChoices(a + b, 3, 2, 1),
         choiceClass: 'big',
-        explanation: `${a} and ${b} more makes ${a + b}. A full frame is 10, then count on the rest!`,
+        explanation: `${a} and ${b} more makes ${a + b}. A full frame is 10, then count on the rest!`, anim: { kind: 'join', a, b },
       };
     }
     if (level === 5) {
@@ -72,7 +72,7 @@ export default {
         answer: a - b,
         choices: numChoices(a - b, 3, 2, 0),
         choiceClass: 'big',
-        explanation: `${a} take away ${b} leaves ${a - b}. Count the dots that are not crossed out!`,
+        explanation: `${a} take away ${b} leaves ${a - b}. Count the dots that are not crossed out!`, anim: { kind: 'join', a, b, op: '-' },
       };
     }
     if (level === 6) {
@@ -85,7 +85,7 @@ export default {
         answer: c - a,
         choices: numChoices(c - a, 3, 2, 1),
         choiceClass: 'big',
-        explanation: `Start at ${a} and count up to ${c}: ${Array.from({ length: c - a }, (_, i) => a + i + 1).join(', ')}. That is ${c - a} more!`,
+        explanation: `Start at ${a} and count up to ${c}: ${Array.from({ length: c - a }, (_, i) => a + i + 1).join(', ')}. That is ${c - a} more!`, anim: { kind: 'count', groups: [{ n: c - a }], from: a },
       };
     }
     if (level === 3) {
@@ -99,7 +99,7 @@ export default {
         answer: ans,
         choices: numChoices(ans, 3, 2, 0),
         choiceClass: 'big',
-        explanation: `${a} take away ${b} leaves ${ans}. Count the birds that stayed!`,
+        explanation: `${a} take away ${b} leaves ${ans}. Count the birds that stayed!`, anim: { kind: 'join', a, b, op: '-' },
       };
     }
     if (level === 2) {
@@ -112,7 +112,7 @@ export default {
         answer: a + b,
         choices: numChoices(a + b, 3, 2, 1),
         choiceClass: 'big',
-        explanation: `${a} and ${b} more makes ${a + b}. Count all the dots together!`,
+        explanation: `${a} and ${b} more makes ${a + b}. Count all the dots together!`, anim: { kind: 'join', a, b },
       };
     }
     // Adding within 5 with pictures.
@@ -126,7 +126,7 @@ export default {
       answer: a + b,
       choices: numChoices(a + b, 3, 2, 1),
       choiceClass: 'big',
-      explanation: `${a} and ${b} more makes ${a + b}. Count them all together!`,
+      explanation: `${a} and ${b} more makes ${a + b}. Count them all together!`, anim: { kind: 'join', a, b },
     };
   },
 };

@@ -957,3 +957,29 @@ body.mode-pre .tip-text { font-size: 1.3rem; }
 .keypad .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #d7dee8; }
 .keypad .key.alt { background: #eef1f6; display: grid; place-items: center; }
 .keypad .key .ic { width: 26px; height: 26px; }
+
+/* ---------- Teaching animations (tips and lesson cards) ---------- */
+.anim { position: relative; margin: 4px auto 8px; max-width: 320px; background: #f7f9ff; border-radius: 16px; padding: 8px; cursor: pointer; }
+.anim [data-a] { transform-box: fill-box; transform-origin: center; }
+.anim .anim-svg { display: block; width: 100%; height: auto; max-height: 220px; }
+.anim-again { display: flex; align-items: center; gap: 4px; margin: 4px auto 0; border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 800; color: #5a63b8; cursor: pointer; padding: 4px 8px; border-radius: 999px; }
+.anim-again[hidden] { display: none; }
+.anim-again .ic { width: 16px; height: 16px; }
+.tip-card .anim { margin-top: 0; }
+#hint .anim { max-width: 260px; }
+.am-row { display: flex; align-items: center; justify-content: center; gap: 80px; padding: 6px 0; }
+.am-mag svg { width: 56px; height: 56px; display: block; }
+.am-thing { display: block; }
+.am-thing .art { width: 56px; height: 56px; display: block; }
+.am-say { margin: 4px 0 0; text-align: center; font-weight: 900; font-size: .95rem; }
+.am-say.yes { color: #1f7a4a; }
+.am-say.no { color: #c0392b; }
+.am-moons { display: flex; justify-content: center; gap: 1px; }
+.am-moons figure { margin: 0; text-align: center; padding: 3px; border-radius: 12px; border: 3px solid transparent; }
+.am-moons figure.hi { border-color: #2fb36d; background: #e6f8ee; }
+.am-moons figcaption { font-size: .58rem; font-weight: 800; max-width: 48px; line-height: 1.1; }
+.am-chain { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; }
+.am-link { display: flex; flex-direction: column; align-items: center; }
+.am-link .art { width: 44px; height: 44px; }
+.am-link small { font-size: .68rem; font-weight: 800; }
+.am-arrow { font-size: 1.4rem; font-weight: 900; color: #2fb36d; }

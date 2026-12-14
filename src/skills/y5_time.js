@@ -154,6 +154,7 @@ function endTime() {
     choices: withDistractors(sOpt(ans), shuffle(wrong).map(t => sOpt(clock(t))), 4, x => x.value),
     choiceClass: 'words two',
     explanation: `${clock(start)} + ${dh} ${dh === 1 ? 'hour' : 'hours'} = ${clock(start + dh * 60)}. Then + ${dm} minutes = ${ans}.`,
+    anim: { kind: 'clock', start: (sh + 12) * 60 + sm, mins: dh * 60 + dm },
   };
 }
 

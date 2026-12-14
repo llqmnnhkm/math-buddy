@@ -74,19 +74,20 @@ const pctOpt = v => ({ html: `${v}%`, value: v });
 
 function pieQuestion(level, s) {
   const names = s.names, pcts = piePercents();
+  const anim = { kind: 'pie', names, pcts };
   const pct = Object.fromEntries(names.map((n, i) => [n, pcts[i]]));
   const [a] = shuffle(names);
   const kind = level <= 4 ? pick(['most', 'missing']) : level <= 6 ? pick(['missing', 'count']) : pick(['count', 'total', 'missing']);
   if (kind === 'most') {
     const top = names.find(n => pct[n] === Math.max(...pcts));
-    return { prompt: 'Which was the most popular?', visual: pieChart(s.title, names, pcts), answer: top, choices: names.map(n => ({ html: n, value: n })), choiceClass: 'words two', explanation: `${top} has the biggest slice: ${pct[top]}%.` };
+    return { prompt: 'Which was the most popular?', anim, visual: pieChart(s.title, names, pcts), answer: top, choices: names.map(n => ({ html: n, value: n })), choiceClass: 'words two', explanation: `${top} has the biggest slice: ${pct[top]}%.` };
   }
   if (kind === 'missing') {
     const i = names.indexOf(a);
     const others = pcts.filter((_, k) => k !== i);
     return {
       prompt: `What percentage of the children chose ${a}?`,
-      visual: pieChart(s.title, names, pcts, i),
+      anim, visual: pieChart(s.title, names, pcts, i),
       answer: pct[a],
       choices: withDistractors(pctOpt(pct[a]), shuffle([pct[a] + 5, pct[a] - 5, pct[a] + 10, 100 - pct[a], others[0]]).filter(v => v > 0 && v < 100).map(pctOpt), 4, x => String(x.value)),
       choiceClass: 'big',
@@ -98,7 +99,7 @@ function pieQuestion(level, s) {
     const n = (pct[a] * total) / 100;
     return {
       prompt: `${total} children were asked. How many chose ${a}?`,
-      visual: pieChart(s.title, names, pcts),
+      anim, visual: pieChart(s.title, names, pcts),
       answer: n,
       choices: unitChoices(n, [pct[a], n * 2, total - n, n + 5, Math.round(n / 2)], ['child', 'children']),
       explanation: `${pct[a]}% of ${total} = ${pct[a]} ÷ 100 × ${total} = ${n} children.`,
@@ -110,7 +111,7 @@ function pieQuestion(level, s) {
   if (n === 100) return pieQuestion(level, s);
   return {
     prompt: `${n} children chose ${a}. How many children were asked altogether?`,
-    visual: pieChart(s.title, names, pcts),
+    anim, visual: pieChart(s.title, names, pcts),
     answer: total2,
     choices: unitChoices(total2, [n * 2, total2 / 2, n + 100, total2 + n, 100, 1000], ['child', 'children']),
     explanation: `${pct[a]}% is ${n} children, so 1% is ${n} ÷ ${pct[a]} = ${n / pct[a]}. 100% is ${n / pct[a]} × 100 = ${total2} children.`,
@@ -132,7 +133,7 @@ function averageQuestion(level) {
   const kind = level <= 5 ? pick(['range', 'mode']) : level === 6 ? pick(['median', 'range', 'mode']) : pick(['mean', 'median', 'mode', 'range', level >= 8 ? 'mean' : 'median']);
   const big = level >= 9;
   const lo = big ? 10 : 1, hi = big ? 99 : 20;
-  let vals, ans, why;
+  let vals, ans, why, anim = null;
   if (kind === 'mode') {
     for (;;) {
       const n = rand(6, big ? 9 : 7);
@@ -165,7 +166,7 @@ function averageQuestion(level) {
     for (;;) {
       vals = Array.from({ length: n }, () => rand(lo, hi));
       const sum = vals.reduce((x, y) => x + y, 0);
-      if (sum % n === 0) { ans = sum / n; why = `Mean = total ÷ how many = ${vals.join(' + ')} = ${sum}, then ${sum} ÷ ${n} = ${ans}.`; break; }
+      if (sum % n === 0) { ans = sum / n; anim = { kind: 'mean', values: vals }; why = `Mean = total ÷ how many = ${vals.join(' + ')} = ${sum}, then ${sum} ÷ ${n} = ${ans}.`; break; }
     }
   }
   const sorted = [...vals].sort((x, y) => x - y);
@@ -174,6 +175,7 @@ function averageQuestion(level) {
     prompt: `What is the <b>${kind}</b> of this data?`,
     speak: `What is the ${kind} of this data?`,
     visual: listBox(set.what, vals),
+    anim,
     answer: ans,
     choices: withDistractors({ html: String(ans), value: ans }, shuffle(wrong.filter(v => v >= 0 && v !== ans)).map(v => ({ html: String(v), value: v })), 4, x => String(x.value)),
     choiceClass: 'big',
@@ -205,6 +207,7 @@ export default {
     const names = s.names;
     const val = Object.fromEntries(names.map((n, i) => [n, v[i]]));
     const visual = barChart(s.title, names, v, step);
+    const anim = { kind: 'bars', names, values: v };
     const [a, b] = shuffle(names);
     const howMany = n => `the bar for ${n} reaches ${val[n]}`;
 
@@ -212,6 +215,7 @@ export default {
       return {
         prompt: `How many children chose ${a}?`,
         visual,
+        anim,
         answer: val[a],
         choices: unitChoices(val[a], [val[a] + step, val[a] - step, val[b], val[a] + 1, val[a] + 2 * step, val[a] - 2 * step], ['child', 'children']),
         explanation: `Go to the top of the ${a} bar and across to the numbers: ${howMany(a)}.`,
@@ -222,6 +226,7 @@ export default {
       return {
         prompt: 'Which was the most popular?',
         visual,
+        anim,
         answer: best,
         choices: nameChoices(best, names),
         explanation: `The tallest bar is ${best}, with ${val[best]} children.`,
@@ -233,6 +238,7 @@ export default {
       return {
         prompt: `How many more children chose ${hi} than ${lo}?`,
         visual,
+        anim,
         answer: ans,
         choices: unitChoices(ans, [val[hi] + val[lo], val[hi], ans + step, ans - step], ['child', 'children']),
         explanation: `${hi} has ${val[hi]} and ${lo} has ${val[lo]}. ${val[hi]} − ${val[lo]} = ${ans} more.`,
@@ -243,6 +249,7 @@ export default {
       return {
         prompt: 'How many children were asked altogether?',
         visual,
+        anim,
         answer: ans,
         choices: unitChoices(ans, [ans - v[0], ans + step, ans - step, Math.max(...v) * 4], ['child', 'children']),
         explanation: `Add all 4 bars: ${v.join(' + ')} = ${ans} children.`,
@@ -255,6 +262,7 @@ export default {
       return {
         prompt: 'What is the difference between the most popular and the least popular?',
         visual,
+        anim,
         answer: ans,
         choices: unitChoices(ans, [val[most], val[most] + val[least], ans + step, ans - step], ['child', 'children']),
         explanation: `The most popular is ${most} (${val[most]}) and the least popular is ${least} (${val[least]}). ${val[most]} − ${val[least]} = ${ans}.`,
@@ -265,6 +273,7 @@ export default {
     return {
       prompt: `How many children chose ${a} or ${b}?`,
       visual,
+      anim,
       answer: ans,
       choices: unitChoices(ans, [ans + 1, ans - 1, ans + step, Math.abs(val[a] - val[b])], ['child', 'children']),
       explanation: `${howMany(a)} and ${howMany(b)}. A bar between two lines is halfway: ${val[a]} + ${val[b]} = ${ans}.`,

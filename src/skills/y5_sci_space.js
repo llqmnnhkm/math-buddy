@@ -11,6 +11,7 @@ const PHASES = [
   { name: 'Gibbous', age: 0.37 },
   { name: 'Full moon', age: 0.5 },
 ];
+const moonAnim = name => ({ kind: 'moon', ages: PHASES.map(p => p.age), names: PHASES.map(p => p.name.replace(' (half moon)', '')), hi: PHASES.findIndex(p => p.name === name) });
 const pic = (age, size = 110) => `<div class="visual-moon">${moon(age, size)}</div>`;
 function nameIt(level) {
   const p = pick(level <= 2 ? [PHASES[0], PHASES[2], PHASES[4]] : PHASES);
@@ -20,6 +21,7 @@ function nameIt(level) {
     answer: p.name,
     choices: shuffle([p.name, ...shuffle(PHASES.filter(x => x !== p).map(x => x.name)).slice(0, 3)]),
     choiceClass: 'words',
+    anim: moonAnim(p.name),
     explanation: { 'New moon': 'At new moon the lit side faces away from us, so we cannot see the moon.', Crescent: 'A thin curved slice of the moon is lit: a crescent.', 'First quarter (half moon)': 'Half of the moon we see is lit: the first quarter, or half moon.', Gibbous: 'More than half is lit, but not all: a gibbous moon.', 'Full moon': 'The whole face we see is lit: a full moon.' }[p.name],
   };
 }
@@ -35,6 +37,7 @@ function comesNext() {
     answer: want.name,
     choices: shuffle([want, ...wrong]).map(p => ({ html: `<span class="moon-choice">${moon(p.age, 60)}</span>`, value: p.name })),
     choiceClass: 'pics',
+    anim: moonAnim(want.name),
     explanation: `New moon → crescent → half moon → gibbous → full moon. After the ${PHASES[k].name.toLowerCase()} comes the ${want.name.toLowerCase()}.`,
   };
 }

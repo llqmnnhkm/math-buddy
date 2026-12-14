@@ -85,6 +85,8 @@ export default {
       text: `${fmtNum(a)} ${sym} ${fmtNum(b)}`,
       col,
       visual: columnForm(col), // used by the boss battle
+      // The worked example in the tip: column by column, with carries and borrows.
+      anim: op === 'add' || op === 'sub' ? { kind: 'carry', a, b, op } : null,
       answer: ans,
       explanation: `${fmtNum(a)} ${sym} ${fmtNum(b)} = ${fmtNum(ans)}.`,
     };
