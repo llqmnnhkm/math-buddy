@@ -842,6 +842,37 @@ h2 small { color: var(--muted); font-size: 0.9rem; }
 .sort.water .bin[data-bin="sink"] .bin-in { margin-top: auto; }
 .sort.water .bin[data-bin="float"] .bin-item { animation: markIn .3s ease, bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-4px) rotate(-4deg); } }
+/* The drop: falls in, splash at the water line, then a floater bobs back up and a sinker goes slowly down. */
+.sort.water .bin { position: relative; overflow: hidden; }
+.sort.water .bin .bin-item.drop-float { animation: dropFloat 1s cubic-bezier(.3, .7, .4, 1) both, bob 1.6s ease-in-out 1s infinite; }
+.sort.water .bin .bin-item.drop-sink { animation: dropSink 2.2s ease-in both; }
+@keyframes dropFloat {
+  0% { transform: translateY(-46px) rotate(-10deg); }
+  25% { transform: translateY(0) rotate(0); }
+  45% { transform: translateY(22px) rotate(8deg); }
+  70% { transform: translateY(-6px) rotate(-4deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@keyframes dropSink {
+  0% { transform: translateY(calc(var(--from) - 46px)) rotate(0); animation-timing-function: ease-in; }
+  12% { transform: translateY(var(--from)) rotate(0); animation-timing-function: ease-out; }
+  20% { transform: translateY(calc(var(--from) + 10px)) rotate(10deg); }
+  45% { transform: translateY(calc(var(--from) * .55)) rotate(-8deg); }
+  70% { transform: translateY(calc(var(--from) * .2)) rotate(6deg); }
+  92% { transform: translateY(2px) rotate(-2deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+.splash { position: absolute; top: 34px; width: 0; height: 0; pointer-events: none; }
+.splash b { position: absolute; left: -22px; top: -6px; width: 44px; height: 12px; border: 3px solid #fff; border-radius: 50%; opacity: 0; animation: ripple .8s ease-out .25s; }
+.splash i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: 0; animation: drop1 .7s ease-out .25s; }
+.splash i:nth-child(3) { animation-name: drop2; }
+.splash i:nth-child(4) { animation-name: drop3; }
+@keyframes ripple { 0% { transform: scale(.3); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes drop1 { 0% { transform: translate(0, 0); opacity: 1; } 50% { transform: translate(-16px, -22px); opacity: 1; } 100% { transform: translate(-22px, 4px); opacity: 0; } }
+@keyframes drop2 { 0% { transform: translate(0, 0); opacity: 1; } 50% { transform: translate(2px, -30px); opacity: 1; } 100% { transform: translate(4px, -2px); opacity: 0; } }
+@keyframes drop3 { 0% { transform: translate(0, 0); opacity: 1; } 50% { transform: translate(16px, -22px); opacity: 1; } 100% { transform: translate(22px, 4px); opacity: 0; } }
+.wbubble { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .35); opacity: 0; pointer-events: none; animation: bubbleUp 1.3s ease-in var(--d, 0s) both; }
+@keyframes bubbleUp { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 50% { transform: translate(4px, calc(var(--rise) * .5)); } 100% { transform: translate(-3px, var(--rise)); opacity: 0; } }
 
 /* ---------- Learning levels (science levels 1 to 3) ---------- */
 .lesson { max-width: 560px; margin: 0 auto; background: #fff; border-radius: 26px; box-shadow: var(--shadow); padding: 14px 16px 18px; position: relative; border: 3px solid #ffe08a; }
@@ -908,4 +939,21 @@ body.mode-pre .tip-text { font-size: 1.3rem; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  /* Float or Sink keeps its one short drop even then: seeing it float or sink is the lesson. No endless bobbing. */
+  .sort.water .bin .bin-item.drop-float { animation: dropFloat 1s cubic-bezier(.3, .7, .4, 1) both !important; }
+  .sort.water .bin .bin-item.drop-sink { animation: dropSink 2.2s ease-in both !important; }
+  .sort.water .splash b { animation: ripple .8s ease-out .25s !important; }
+  .sort.water .splash i { animation-duration: .7s !important; }
+  .sort.water .wbubble { animation: bubbleUp 1.3s ease-in var(--d, 0s) both !important; }
 }
+
+/* Parent PIN pad */
+.pin-card { text-align: center; }
+.pin-dots { display: flex; justify-content: center; gap: 16px; margin: 14px 0 18px; }
+.pin-dots i { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #b9c2d0; transition: background .12s, border-color .12s; }
+.pin-dots i.on { background: var(--accent, #6c5ce7); border-color: var(--accent, #6c5ce7); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 280px; margin: 0 auto; }
+.keypad .key { font: inherit; font-size: 1.6rem; font-weight: 900; padding: 14px 0; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 #d7dee8; cursor: pointer; color: inherit; }
+.keypad .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #d7dee8; }
+.keypad .key.alt { background: #eef1f6; display: grid; place-items: center; }
+.keypad .key .ic { width: 26px; height: 26px; }

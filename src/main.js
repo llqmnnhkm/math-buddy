@@ -34,6 +34,12 @@ let cleanup = null;
 let playing = false;
 const later = (fn, ms) => { const g = gen; setTimeout(() => { if (g === gen) fn(); }, ms); };
 
+/** Wiggle an element to say "not that". */
+function shake(el) {
+  if (!el) return;
+  el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+}
+
 function show(html, mode = '', keep = false) {
   if (!keep) { gen++; playing = false; }
   if (cleanup) { cleanup(); cleanup = null; }
@@ -649,6 +655,39 @@ const word2 = id => ({ cookie: 'cookies', apple: 'apples', fish: 'fish' }[id] ||
 
 // Sorting board (science): tap a card, then tap its group (or drag it there). A wrong group sends it back
 // with the reason. A board counts as right first time if every card went straight to the right group.
+/**
+ * Float or Sink: the thing drops into the tank with a splash. A floater dips under and bobs back up
+ * to the top; a sinker slowly sinks to the bottom with bubbles rising behind it.
+ */
+const WATER_LINE = 34; // px from the top of the tank, matches .sort.water .bin
+function splashIn(bin, item, kind) {
+  const br = bin.getBoundingClientRect(), ir = item.getBoundingClientRect();
+  const x = ir.left + ir.width / 2 - br.left;
+  const top = ir.top - br.top; // where the item ends up, from the tank's top
+  const sink = kind === 'sink';
+  // A sinker starts at the water line and travels down to where it rests.
+  item.style.setProperty('--from', `${Math.min(0, WATER_LINE - ir.height / 2 - top)}px`);
+  item.classList.add(sink ? 'drop-sink' : 'drop-float');
+  const splash = document.createElement('span');
+  splash.className = 'splash';
+  splash.style.left = `${x}px`;
+  splash.innerHTML = '<b></b><i></i><i></i><i></i>';
+  bin.appendChild(splash);
+  setTimeout(() => splash.remove(), 1200);
+  if (sink) {
+    for (let k = 0; k < 6; k++) {
+      const bub = document.createElement('span');
+      bub.className = 'wbubble';
+      const size = 5 + (k % 3) * 3;
+      Object.assign(bub.style, { left: `${x - 12 + ((k * 9) % 24)}px`, top: `${top + ir.height / 2}px`, width: `${size}px`, height: `${size}px`, });
+      bub.style.setProperty('--d', `${0.45 + k * 0.22}s`);
+      bub.style.setProperty('--rise', `${WATER_LINE - top - ir.height / 2}px`);
+      bin.appendChild(bub);
+      setTimeout(() => bub.remove(), 3200);
+    }
+  }
+}
+
 function runSort(skill, p) {
   const total = 4;
   let i = 0, first = 0;
@@ -705,7 +744,8 @@ function runSort(skill, p) {
         mini.className = 'bin-item';
         mini.innerHTML = it.pic ? pic(it.pic) : `<small>${esc(it.text)}</small>`;
         binEl.querySelector('.bin-in').appendChild(mini);
-        binEl.classList.remove('yes'); void binEl.offsetWidth; binEl.classList.add('yes');
+        if (b.style === 'water') splashIn(binEl, mini, it.bin);
+        else { binEl.classList.remove('yes'); void binEl.offsetWidth; binEl.classList.add('yes'); }
         $('#hint').hidden = true;
         if (cards.every(x => x.classList.contains('placed'))) {
           done = true;
@@ -1638,26 +1678,126 @@ function stickerBook() {
 
 /* ---------- Parent corner ---------- */
 
+// A 4 digit PIN keeps children out of the Parent corner. It is set the first time, stored as a hash
+// on this device only, and can be changed inside the Parent corner. Forgot it? A grown up sum resets it.
+const PIN_SALT = 'math-buddy-pin:';
+async function hashPin(pin) {
+  if (!crypto?.subtle) return `plain:${pin}`; // only on plain http, which the app is never served over
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(PIN_SALT + pin));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+let pinFails = 0, pinLockedUntil = 0;
+
+/** A PIN pad screen. step: 'enter' | 'new' | 'confirm'. onDone gets the 4 digits. */
+function pinPad({ title, text, onDone, extra = '', onBack = home }) {
+  show(`<div class="screen center">
+    <div class="card form pin-card">
+      <h2>${icon('users-three')} ${title}</h2>
+      <p id="pinText">${text}</p>
+      <div class="pin-dots" aria-live="polite" aria-label="0 of 4 digits">${'<i></i>'.repeat(4)}</div>
+      <div class="keypad">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="key" data-k="${n}">${n}</button>`).join('')}
+        <button class="key alt" data-k="clear" aria-label="Clear">${icon('x')}</button>
+        <button class="key" data-k="0">0</button>
+        <button class="key alt" data-k="back" aria-label="Delete">${icon('backspace')}</button>
+      </div>
+      ${extra}
+      <button class="link" id="back">Back</button>
+    </div>
+  </div>`);
+  let digits = '';
+  const dots = $('.pin-dots');
+  const draw = () => {
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i < digits.length));
+    dots.setAttribute('aria-label', `${digits.length} of 4 digits`);
+  };
+  const press = k => {
+    if (k === 'clear') digits = '';
+    else if (k === 'back') digits = digits.slice(0, -1);
+    else if (digits.length < 4) digits += k;
+    draw();
+    if (digits.length === 4) {
+      const d = digits;
+      setTimeout(() => onDone(d, () => { digits = ''; draw(); shake(dots); }), 120);
+    }
+  };
+  $$('.key').forEach(b => b.onclick = () => { sfx('tap'); press(b.dataset.k); });
+  const onKey = e => {
+    if (/^\d$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') press('back');
+    else if (e.key === 'Escape') press('clear');
+  };
+  document.addEventListener('keydown', onKey);
+  cleanup = () => document.removeEventListener('keydown', onKey);
+  $('#back').onclick = onBack;
+}
+
+/** Set a new PIN: type it, then type it again. */
+function setPin({ title = 'Set a Parent PIN', then = parent, onBack = home } = {}) {
+  pinPad({
+    title,
+    text: 'Choose a 4 digit PIN for the Parent corner. Keep it secret from the children.',
+    onBack,
+    onDone: first => {
+      if (/^(\d)\1{3}$/.test(first) || '0123456789'.includes(first) || '9876543210'.includes(first)) {
+        $('#pinText').textContent = 'That PIN is too easy to guess (like 1111 or 1234). Try another.';
+        shake($('.pin-dots'));
+        return setTimeout(() => setPin({ title, then, onBack }), 1600);
+      }
+      pinPad({
+        title,
+        text: 'Type the same PIN again to check.',
+        onBack,
+        onDone: async (second, wrong) => {
+          if (second !== first) { $('#pinText').textContent = "That didn't match. Type the PIN again."; return wrong(); }
+          db.setPinHash(await hashPin(first));
+          pinFails = 0;
+          then();
+        },
+      });
+    },
+  });
+}
+
 function parentGate() {
-  const a = 10 + Math.floor(Math.random() * 40);
-  const b = 10 + Math.floor(Math.random() * 40);
+  if (!db.pinHash) return setPin();
+  pinPad({
+    title: 'Parent corner',
+    text: 'Grown ups only! Enter your 4 digit PIN.',
+    extra: '<button class="link" id="forgot">Forgot PIN?</button>',
+    onDone: async (pin, wrong) => {
+      const wait = Math.ceil((pinLockedUntil - Date.now()) / 1000);
+      if (wait > 0) { $('#pinText').textContent = `Too many tries. Wait ${wait} seconds.`; return wrong(); }
+      if ((await hashPin(pin)) === db.pinHash) { pinFails = 0; return parent(); }
+      pinFails++;
+      if (pinFails >= 5) { pinLockedUntil = Date.now() + 30000; pinFails = 0; $('#pinText').textContent = 'Too many tries. Wait 30 seconds.'; }
+      else $('#pinText').textContent = 'Wrong PIN. Try again.';
+      wrong();
+    },
+  });
+  $('#forgot').onclick = forgotPin;
+}
+
+/** Forgot the PIN: answer a sum that is hard to do in your head, then choose a new PIN. */
+function forgotPin() {
+  const a = 23 + Math.floor(Math.random() * 70), b = 23 + Math.floor(Math.random() * 70), c = 101 + Math.floor(Math.random() * 800);
   show(`<div class="screen center">
     <div class="card form">
-      <h2>${icon('users-three')} Parent corner</h2>
-      <p>Grown ups only! What is ${a} + ${b}?</p>
+      <h2>${icon('users-three')} Reset the PIN</h2>
+      <p>Grown ups only! What is ${a} × ${b} + ${c}?</p>
       <input id="g" inputmode="numeric" autocomplete="off" aria-label="Answer">
-      <button class="btn" id="ok">Enter</button>
+      <button class="btn" id="ok">Next</button>
       <button class="link" id="back">Back</button>
     </div>
   </div>`);
   const go = () => {
     const input = $('#g');
-    if (Number(input.value) === a + b) parent();
+    if (Number(input.value) === a * b + c) setPin({ title: 'Choose a new PIN' });
     else { input.value = ''; shake(input); }
   };
   $('#ok').onclick = go;
   $('#g').onkeydown = e => { if (e.key === 'Enter') go(); };
-  $('#back').onclick = home;
+  $('#back').onclick = parentGate;
 }
 
 function parentCard(p) {
@@ -1766,9 +1906,15 @@ function parent() {
       </div>
       <p class="muted" id="backupMsg" role="status"></p>
     </div>
+    <div class="card pcard">
+      <h2>Parent PIN</h2>
+      <p class="summary">The 4 digit PIN is kept on this device only. Each phone or tablet has its own PIN.</p>
+      <div class="row"><button class="btn small alt" id="changePin">Change PIN</button></div>
+    </div>
     <p class="muted note">Read aloud uses your device's built in English voice.</p>
   </div>`);
   $('#home').onclick = home;
+  $('#changePin').onclick = () => setPin({ title: 'Choose a new PIN', onBack: parent });
   $('#sound').onclick = () => { setSound(!soundOn()); parent(); };
   renderCloud();
   cleanup = onCloudStatus(renderCloud);

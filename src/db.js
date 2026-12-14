@@ -176,6 +176,10 @@ export const db = {
 
   setMode(p, mode) { p.mode = mode; save(); },
 
+  /** The Parent corner PIN, kept as a hash on this device only (it is not synced or put in backups). */
+  get pinHash() { return state.pin || null; },
+  setPinHash(h) { state.pin = h; save(); },
+
   skill(p, id) { return (p.skills[id] ||= newSkill()); },
 
   resetProfile(id) {
